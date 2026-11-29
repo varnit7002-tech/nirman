@@ -78,3 +78,39 @@ body {
     color: inherit;
     text-decoration: none;
 }
+
+/* DESIGN HISTORY: a scrollable list, newest change first */
+#historyList {
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 0;
+    margin: 0 0 24px;
+    list-style: none;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+}
+
+#historyList li {
+    padding: 8px 12px;
+    border-bottom: 1px solid #eee;
+}
+
+#historyList li:last-child {
+    border-bottom: none;
+}
+
+.history-meta {
+    color: #777;
+}
+
+.history-detail {
+    color: #444;
+    margin-top: 2px;
+}
+
+.history-empty {
+    color: #777;
+}
+
