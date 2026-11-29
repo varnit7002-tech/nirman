@@ -313,6 +313,8 @@ resetButton.addEventListener("click", () => {
     // Re-enable auto-save for future edits.
     autosaveEnabled = true;
 
+    addHistoryEntry("Reset to the original plan");
+
     updateSaveStatus(
         "Original plan restored",
         "green"
@@ -467,6 +469,11 @@ function applyRoomDimensions() {
         updateRoomEditor();
         return;
     }
+
+    addHistoryEntry("Changed room size", [
+        `${room.name}: ${describeSize(room.width, room.length)} → ` +
+        `${describeSize(width, length)} ft`
+    ]);
 
     room.width = width;
     room.length = length;
@@ -762,6 +769,11 @@ addOpeningButton.addEventListener("click", () => {
     }
 
     house.wallOpenings.push(newOpening);
+
+    addHistoryEntry("Opened a wall", [
+        `${room.name} (${wall} wall): ${formatNumber(width)} × ` +
+        `${formatNumber(height)} ft opening`
+    ]);
     openingMessage.textContent =
         `Added opening in ${room.name}. Removed area: ${formatNumber(width * height)} sq ft. This is a design preview; get structural approval before real construction.`;
     openingMessage.style.color = "#166534";
@@ -854,6 +866,10 @@ windowHeightInput.addEventListener("change", () => {
         return;
     }
 
+    addHistoryEntry("Changed window height", [
+        `${formatNumber(selectedWindow.height)} → ${formatNumber(newHeight)} ft`
+    ]);
+
     selectedWindow.height = newHeight;
 
     render();
@@ -880,6 +896,10 @@ sillHeightInput.addEventListener("change", () => {
         updateWindowEditor();
         return;
     }
+
+    addHistoryEntry("Changed window sill height", [
+        `${formatNumber(selectedWindow.sillHeight)} → ${formatNumber(newSillHeight)} ft`
+    ]);
 
     selectedWindow.sillHeight = newSillHeight;
 
@@ -1300,6 +1320,11 @@ function resizeRooms(event) {
         movement = point.y - d.startY;
     }
 
+    // Used later to explain why a wall did not move.
+    if (Math.abs(movement) >= SNAP_STEP) {
+        d.triedToMove = true;
+    }
+
     const layout = getCandidateLayout(
         findValidMovement(movement)
     );
@@ -1455,6 +1480,10 @@ function drawDoor(door) {
         event.stopPropagation();
 
         door.isOpen = !door.isOpen;
+
+        addHistoryEntry(door.isOpen ? "Opened a door" : "Closed a door", [
+            `${room.name} door (${door.wall} wall)`
+        ]);
 
         render();
     });
@@ -1991,25 +2020,46 @@ svg.addEventListener("pointermove", event => {
     }
 });
 
-svg.addEventListener("pointerup", () => {
-    const hadChanges = dragging || windowDragging;
-
+// Called when the mouse button is released (or the drag is cancelled):
+// record what changed in the design history, then save.
+function finishEditing() {
     if (dragging) {
-        showPlanMessage(
-            "Wall moved. 2D, 3D and the rules check are updated.",
-            "#166534"
-        );
+        const changes = describeRoomChanges(dragging.originals);
+
+        if (changes.length > 0) {
+            addHistoryEntry("Resized rooms", changes);
+
+            showPlanMessage(
+                "Wall moved. 2D, 3D and the rules check are updated.",
+                "#166534"
+            );
+        } else if (dragging.triedToMove) {
+            showPlanMessage(
+                "That wall can't move there: it would break the setbacks, a minimum room size, or the plumbing shaft.",
+                "#b45309"
+            );
+        }
     }
 
-    dragging = null;
-    windowDragging = null;
+    if (windowDragging) {
+        const w = windowDragging.windowData;
+        const oldWidth = windowDragging.originalWidth;
+        const resized = Math.abs(w.width - oldWidth) > EPSILON;
+        const moved =
+            Math.abs(w.offset - windowDragging.originalOffset) > EPSILON;
 
-    if (hadChanges) {
-        saveHouse();
+        if (resized) {
+            addHistoryEntry("Resized a window", [
+                `${windowDragging.room.name} window: width ` +
+                `${formatNumber(oldWidth)} → ${formatNumber(w.width)} ft`
+            ]);
+        } else if (moved) {
+            addHistoryEntry("Moved a window", [
+                `${windowDragging.room.name} window (${w.wall} wall)`
+            ]);
+        }
     }
-});
 
-svg.addEventListener("pointercancel", () => {
     const hadChanges = dragging || windowDragging;
 
     dragging = null;
@@ -2018,7 +2068,10 @@ svg.addEventListener("pointercancel", () => {
     if (hadChanges) {
         saveHouse();
     }
-});
+}
+
+svg.addEventListener("pointerup", finishEditing);
+svg.addEventListener("pointercancel", finishEditing);
 
 
 fetch("nirman_house_model.json")
@@ -2043,6 +2096,7 @@ fetch("nirman_house_model.json")
         autosaveEnabled = true;
 
         render();
+        showHistory();
 
         updateSaveStatus(
             "Design ready",
