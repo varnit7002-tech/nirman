@@ -72,3 +72,9 @@ body {
 #threeView canvas {
     display: block;
 }
+
+/* "NIRMAN" in the title links back to the landing page */
+#mainTitle a {
+    color: inherit;
+    text-decoration: none;
+}
