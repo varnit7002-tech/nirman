@@ -7,7 +7,22 @@ let dragging = null;
 let windowDragging = null;
 let selectedWindow = null;
 
-const MIN_ROOM_SIZE = 2;
+const MIN_ROOM_SIZE = 3;
+
+// Smallest width/length allowed for each room type, in feet.
+// Illustrative numbers for the demo: replace them with the real rules
+// our architects give us for Bengaluru and Vadodara.
+const MIN_SIZE_BY_TYPE = {
+    living: 8,
+    bedroom: 7,
+    kitchen: 5,
+    bathroom: 4,
+    passage: 3
+};
+
+// Walls snap to half a foot (6 inches) so sizes stay clean, like 9.5 ft.
+const SNAP_STEP = 0.5;
+
 const MIN_WINDOW_WIDTH = 1;
 const MIN_WINDOW_HEIGHT = 0.3;
 const MAX_WALL_HEIGHT = 10;
@@ -30,6 +45,55 @@ let autosaveEnabled = false;
 
 function cloneHouse(data) {
     return JSON.parse(JSON.stringify(data));
+}
+
+function snapToGrid(value) {
+    return Math.round(value / SNAP_STEP) * SNAP_STEP;
+}
+
+// Snap the EDGES (not x and width separately), so two rooms that
+// touch before snapping still touch after it.
+function snapRoomsToGrid(rooms) {
+    for (const room of rooms) {
+        const left = snapToGrid(room.x);
+        const right = snapToGrid(room.x + room.width);
+        const front = snapToGrid(room.y);
+        const rear = snapToGrid(room.y + room.length);
+
+        room.x = left;
+        room.width = right - left;
+        room.y = front;
+        room.length = rear - front;
+    }
+}
+
+function getMinSize(room) {
+    return MIN_SIZE_BY_TYPE[room.type] || MIN_ROOM_SIZE;
+}
+
+// Fixtures with a real area (the plumbing shaft) are fixed obstacles.
+function getSolidFixtures() {
+    return (house.fixtures || []).filter(
+        fixture => fixture.width > 0 && fixture.length > 0
+    );
+}
+
+function rectanglesOverlap(a, b) {
+    const overlapX =
+        Math.min(a.x + a.width, b.x + b.width) -
+        Math.max(a.x, b.x);
+
+    const overlapY =
+        Math.min(a.y + a.length, b.y + b.length) -
+        Math.max(a.y, b.y);
+
+    return overlapX > EPSILON && overlapY > EPSILON;
+}
+
+// Message under the 2D plan, e.g. "Bathroom is locked by the architect".
+function showPlanMessage(message, color = "#666") {
+    planMessage.textContent = message;
+    planMessage.style.color = color;
 }
 
 function updateSaveStatus(message, color = "#666") {
@@ -135,6 +199,25 @@ function loadSavedHouse(originalData) {
             if (door) door.isOpen = true;
         }
 
+        // Older saves have no fixtures (plumbing shaft); take them from
+        // the original model, because only the architect places them.
+        parsedData.fixtures = Array.isArray(parsedData.fixtures)
+            ? parsedData.fixtures
+            : cloneHouse(originalData.fixtures || []);
+
+        // Locked rooms come from the architect's original model.
+        for (const room of parsedData.rooms) {
+            const originalRoom = (originalData.rooms || []).find(
+                item => item.id === room.id
+            );
+
+            if (originalRoom) {
+                room.locked = Boolean(originalRoom.locked);
+            }
+        }
+
+        snapRoomsToGrid(parsedData.rooms);
+
         updateSaveStatus(
             "Previous design restored",
             "green"
@@ -230,6 +313,8 @@ resetButton.addEventListener("click", () => {
     // Re-enable auto-save for future edits.
     autosaveEnabled = true;
 
+    addHistoryEntry("Reset to the original plan");
+
     updateSaveStatus(
         "Original plan restored",
         "green"
@@ -237,6 +322,18 @@ resetButton.addEventListener("click", () => {
 });
 
 planControls.append(saveStatus, resetButton);
+
+const planMessage = document.createElement("p");
+
+planMessage.style.cssText = `
+    min-height: 18px;
+    margin: 8px 0 0;
+    font-size: 13px;
+    font-family: Arial, sans-serif;
+`;
+
+planMessage.textContent =
+    "Drag a wall to resize rooms. Click inside a room to select it.";
 
 
 const roomEditor = document.createElement("div");
@@ -248,7 +345,7 @@ const roomEditorTitle = document.createElement("strong");
 roomEditorTitle.textContent = "Room Properties (2D / 3D)";
 const roomEditorDescription = document.createElement("p");
 roomEditorDescription.textContent =
-    "Select a room floor in the 3D view to edit its dimensions.";
+    "Click a room in the 2D plan (or its floor in 3D) to edit its dimensions.";
 roomEditorDescription.style.cssText =
     "font-size:13px; color:#666; margin:6px 0 12px;";
 const roomEditorFields = document.createElement("div");
@@ -262,7 +359,7 @@ function makeRoomDimensionInput(labelText) {
     caption.textContent = labelText;
     const input = document.createElement("input");
     input.type = "number";
-    input.step = "0.1";
+    input.step = String(SNAP_STEP);
     input.min = String(MIN_ROOM_SIZE);
     input.disabled = true;
     input.style.cssText =
@@ -291,7 +388,7 @@ let selectedRoomForEditing = null;
 function updateRoomEditor() {
     if (!selectedRoomForEditing) {
         roomEditorDescription.textContent =
-            "Select a room floor in the 3D view to edit its dimensions.";
+            "Click a room in the 2D plan (or its floor in 3D) to edit its dimensions.";
         roomWidthInput.disabled = true;
         roomLengthInput.disabled = true;
         roomEditorMessage.textContent = "";
@@ -308,9 +405,12 @@ function updateRoomEditor() {
     }
 
     roomEditorDescription.textContent =
-        `${room.name} — ${formatNumber(room.width * room.length)} sq ft`;
-    roomWidthInput.disabled = false;
-    roomLengthInput.disabled = false;
+        `${room.name} — ${formatNumber(room.width * room.length)} sq ft` +
+        (room.locked ? " (locked by the architect)" : "");
+    roomWidthInput.disabled = Boolean(room.locked);
+    roomLengthInput.disabled = Boolean(room.locked);
+    roomWidthInput.min = String(getMinSize(room));
+    roomLengthInput.min = String(getMinSize(room));
     roomWidthInput.value = Number(room.width).toFixed(2);
     roomLengthInput.value = Number(room.length).toFixed(2);
 }
@@ -323,46 +423,57 @@ function applyRoomDimensions() {
     );
     if (!room) return;
 
-    const width = Number(roomWidthInput.value);
-    const length = Number(roomLengthInput.value);
+    if (room.locked) {
+        roomEditorMessage.textContent =
+            `${room.name} is locked by the architect.`;
+        roomEditorMessage.style.color = "#b91c1c";
+        updateRoomEditor();
+        return;
+    }
+
+    const width = snapToGrid(Number(roomWidthInput.value));
+    const length = snapToGrid(Number(roomLengthInput.value));
     const setbacks = house.plot.setbacks;
+    const minSize = getMinSize(room);
 
     if (
         !Number.isFinite(width) ||
         !Number.isFinite(length) ||
-        width < MIN_ROOM_SIZE ||
-        length < MIN_ROOM_SIZE ||
+        width < minSize ||
+        length < minSize ||
         room.x < setbacks.left - EPSILON ||
         room.y < setbacks.front - EPSILON ||
         room.x + width > house.plot.width - setbacks.right + EPSILON ||
         room.y + length > house.plot.length - setbacks.rear + EPSILON
     ) {
         roomEditorMessage.textContent =
-            "Invalid dimensions. The room must remain inside the buildable plot and be at least 2 ft in each direction.";
+            `Invalid dimensions. The room must stay inside the setbacks and be at least ${minSize} ft in each direction.`;
         roomEditorMessage.style.color = "#b91c1c";
         updateRoomEditor();
         return;
     }
 
     const candidate = { ...room, width, length };
-    const overlaps = house.rooms.some(other => {
-        if (other.id === room.id) return false;
-        const overlapX =
-            Math.min(candidate.x + candidate.width, other.x + other.width) -
-            Math.max(candidate.x, other.x);
-        const overlapY =
-            Math.min(candidate.y + candidate.length, other.y + other.length) -
-            Math.max(candidate.y, other.y);
-        return overlapX > EPSILON && overlapY > EPSILON;
-    });
+    const overlaps =
+        house.rooms.some(
+            other => other.id !== room.id && rectanglesOverlap(candidate, other)
+        ) ||
+        getSolidFixtures().some(
+            fixture => rectanglesOverlap(candidate, fixture)
+        );
 
     if (overlaps) {
         roomEditorMessage.textContent =
-            "These dimensions overlap another room. Adjust the dimensions and try again.";
+            "These dimensions overlap another room or the plumbing shaft. Tip: drag the shared wall in the 2D plan to resize both rooms together.";
         roomEditorMessage.style.color = "#b91c1c";
         updateRoomEditor();
         return;
     }
+
+    addHistoryEntry("Changed room size", [
+        `${room.name}: ${describeSize(room.width, room.length)} → ` +
+        `${describeSize(width, length)} ft`
+    ]);
 
     room.width = width;
     room.length = length;
@@ -658,6 +769,11 @@ addOpeningButton.addEventListener("click", () => {
     }
 
     house.wallOpenings.push(newOpening);
+
+    addHistoryEntry("Opened a wall", [
+        `${room.name} (${wall} wall): ${formatNumber(width)} × ` +
+        `${formatNumber(height)} ft opening`
+    ]);
     openingMessage.textContent =
         `Added opening in ${room.name}. Removed area: ${formatNumber(width * height)} sq ft. This is a design preview; get structural approval before real construction.`;
     openingMessage.style.color = "#166534";
@@ -666,7 +782,8 @@ addOpeningButton.addEventListener("click", () => {
 
 
 if (svg.parentElement) {
-    svg.insertAdjacentElement("afterend", roomEditor);
+    svg.insertAdjacentElement("afterend", planMessage);
+    planMessage.insertAdjacentElement("afterend", roomEditor);
     roomEditor.insertAdjacentElement("afterend", windowEditor);
     windowEditor.insertAdjacentElement("afterend", wallOpeningEditor);
     wallOpeningEditor.insertAdjacentElement("afterend", planControls);
@@ -749,6 +866,10 @@ windowHeightInput.addEventListener("change", () => {
         return;
     }
 
+    addHistoryEntry("Changed window height", [
+        `${formatNumber(selectedWindow.height)} → ${formatNumber(newHeight)} ft`
+    ]);
+
     selectedWindow.height = newHeight;
 
     render();
@@ -775,6 +896,10 @@ sillHeightInput.addEventListener("change", () => {
         updateWindowEditor();
         return;
     }
+
+    addHistoryEntry("Changed window sill height", [
+        `${formatNumber(selectedWindow.sillHeight)} → ${formatNumber(newSillHeight)} ft`
+    ]);
 
     selectedWindow.sillHeight = newSillHeight;
 
@@ -877,123 +1002,194 @@ function getWallAtPoint(room, point) {
         : null;
 }
 
-function getAdjacentRooms(room, wall) {
-    const verticalWall =
-        wall === "left" || wall === "right";
+// A wall in the plan is a straight line shared by several rooms.
+// Example: the wall between the passage and the two bedrooms touches
+// Bedroom 1, Bedroom 2 AND the passage. If we moved it for Bedroom 1
+// only, a gap would open next to Bedroom 2. So we collect EVERY room
+// along that line: rooms on the dragged side and rooms on the other side.
+function getEdge(room, side) {
+    if (side === "left") return room.x;
+    if (side === "right") return room.x + room.width;
+    if (side === "bottom") return room.y;
+    return room.y + room.length;
+}
 
-    return house.rooms.filter(other => {
-        if (other.id === room.id) return false;
+function getSpan(room, verticalWall) {
+    return verticalWall
+        ? [room.y, room.y + room.length]
+        : [room.x, room.x + room.width];
+}
 
-        let touching;
+function spansOverlap(a, b) {
+    return Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > EPSILON;
+}
 
-        if (wall === "right") {
-            touching = Math.abs(
-                other.x - room.x - room.width
-            ) < EPSILON;
-        } else if (wall === "left") {
-            touching = Math.abs(
-                other.x + other.width - room.x
-            ) < EPSILON;
-        } else if (wall === "top") {
-            touching = Math.abs(
-                other.y - room.y - room.length
-            ) < EPSILON;
-        } else {
-            touching = Math.abs(
-                other.y + other.length - room.y
-            ) < EPSILON;
+const OPPOSITE_WALL = {
+    left: "right",
+    right: "left",
+    top: "bottom",
+    bottom: "top"
+};
+
+function getWallGroup(room, wall) {
+    const verticalWall = wall === "left" || wall === "right";
+    const line = getEdge(room, wall);
+    const otherWall = OPPOSITE_WALL[wall];
+
+    const onLine = (other, side) =>
+        Math.abs(getEdge(other, side) - line) < EPSILON;
+
+    const sameSide = [room];
+    const otherSide = [];
+
+    // Keep adding rooms that touch the group across the line,
+    // until no new room is found.
+    let changed = true;
+
+    while (changed) {
+        changed = false;
+
+        for (const other of house.rooms) {
+            if (sameSide.includes(other) || otherSide.includes(other)) {
+                continue;
+            }
+
+            const span = getSpan(other, verticalWall);
+
+            if (
+                onLine(other, otherWall) &&
+                sameSide.some(item =>
+                    spansOverlap(span, getSpan(item, verticalWall))
+                )
+            ) {
+                otherSide.push(other);
+                changed = true;
+            } else if (
+                onLine(other, wall) &&
+                otherSide.some(item =>
+                    spansOverlap(span, getSpan(item, verticalWall))
+                )
+            ) {
+                sameSide.push(other);
+                changed = true;
+            }
         }
+    }
 
-        const overlap = verticalWall
-            ? Math.min(
-                room.y + room.length,
-                other.y + other.length
-            ) - Math.max(room.y, other.y)
-            : Math.min(
-                room.x + room.width,
-                other.x + other.width
-            ) - Math.max(room.x, other.x);
-
-        return touching && overlap > EPSILON;
-    });
+    return { line, sameSide, otherSide };
 }
 
 // ==========================================
-// ROOM RESIZING
+// ROOM SELECTION AND RESIZING
 // ==========================================
+
+function selectRoom(roomId) {
+    selectionID = roomId;
+    selectedRoomForEditing = roomId;
+    roomEditorMessage.textContent = "";
+    render();
+}
+
+function copyGeometry(room) {
+    return {
+        x: room.x,
+        y: room.y,
+        width: room.width,
+        length: room.length
+    };
+}
 
 function startResize(event, room) {
     const point = getSVGPoint(event);
     const wall = getWallAtPoint(room, point);
 
-    if (!wall) return;
+    // Clicked inside the room, not on a wall: just select it.
+    if (!wall) {
+        selectRoom(room.id);
+        return;
+    }
 
     event.preventDefault();
 
-    selectionID = room.id;
+    const group = getWallGroup(room, wall);
 
-    const adjacentRooms = getAdjacentRooms(room, wall);
+    const lockedRoom = [...group.sameSide, ...group.otherSide].find(
+        item => item.locked
+    );
+
+    if (lockedRoom) {
+        showPlanMessage(
+            `🔒 ${lockedRoom.name} is locked by the architect, so this wall cannot move.`,
+            "#b91c1c"
+        );
+        selectRoom(room.id);
+        return;
+    }
+
+    selectionID = room.id;
+    selectedRoomForEditing = room.id;
 
     dragging = {
         room,
         wall,
+        line: group.line,
         startX: point.x,
         startY: point.y,
-        adjacentRooms,
-
-        original: {
-            x: room.x,
-            y: room.y,
-            width: room.width,
-            length: room.length
-        },
-
-        adjacentOriginals: new Map(
-            adjacentRooms.map(other => [
-                other.id,
-                {
-                    x: other.x,
-                    y: other.y,
-                    width: other.width,
-                    length: other.length
-                }
+        sameSide: group.sameSide,
+        otherSide: group.otherSide,
+        originals: new Map(
+            [...group.sameSide, ...group.otherSide].map(item => [
+                item.id,
+                copyGeometry(item)
             ])
         )
     };
+
+    showPlanMessage(
+        `Moving the ${wall} wall of ${room.name}` +
+        (group.otherSide.length
+            ? ` (also resizes ${group.otherSide.map(item => item.name).join(", ")})`
+            : ""),
+        "#1d4ed8"
+    );
 
     svg.setPointerCapture(event.pointerId);
 
     render();
 }
 
+// Work out the new size of every room on the wall line if the wall
+// moves by "movement" feet. Nothing is changed yet: this is a proposal.
 function getCandidateLayout(movement) {
     const d = dragging;
-
-    const selected = { ...d.original };
     const changes = new Map();
 
-    if (d.wall === "right") {
-        selected.width += movement;
+    for (const item of d.sameSide) {
+        const updated = { ...d.originals.get(item.id) };
+
+        if (d.wall === "right") {
+            updated.width += movement;
+        }
+
+        if (d.wall === "left") {
+            updated.x -= movement;
+            updated.width += movement;
+        }
+
+        if (d.wall === "top") {
+            updated.length += movement;
+        }
+
+        if (d.wall === "bottom") {
+            updated.y -= movement;
+            updated.length += movement;
+        }
+
+        changes.set(item.id, updated);
     }
 
-    if (d.wall === "left") {
-        selected.x -= movement;
-        selected.width += movement;
-    }
-
-    if (d.wall === "top") {
-        selected.length += movement;
-    }
-
-    if (d.wall === "bottom") {
-        selected.y -= movement;
-        selected.length += movement;
-    }
-
-    for (const other of d.adjacentRooms) {
-        const updated = {
-            ...d.adjacentOriginals.get(other.id)
-        };
+    for (const item of d.otherSide) {
+        const updated = { ...d.originals.get(item.id) };
 
         if (d.wall === "right") {
             updated.x += movement;
@@ -1013,12 +1209,14 @@ function getCandidateLayout(movement) {
             updated.length -= movement;
         }
 
-        changes.set(other.id, updated);
+        changes.set(item.id, updated);
     }
 
-    return { selected, changes };
+    return { changes };
 }
 
+// Check a proposal against the rules: inside the setbacks, minimum
+// room sizes, no overlapping rooms, no building over the plumbing shaft.
 function isValidCandidate(layout) {
     const setbacks = house.plot.setbacks;
 
@@ -1028,10 +1226,6 @@ function isValidCandidate(layout) {
     const maxY = house.plot.length - setbacks.rear;
 
     const rooms = house.rooms.map(room => {
-        if (room.id === dragging.room.id) {
-            return { ...room, ...layout.selected };
-        }
-
         const changes = layout.changes.get(room.id);
 
         return changes
@@ -1040,13 +1234,15 @@ function isValidCandidate(layout) {
     });
 
     for (const room of rooms) {
+        const minSize = getMinSize(room);
+
         if (
             room.x < minX - EPSILON ||
             room.y < minY - EPSILON ||
             room.x + room.width > maxX + EPSILON ||
             room.y + room.length > maxY + EPSILON ||
-            room.width < MIN_ROOM_SIZE - EPSILON ||
-            room.length < MIN_ROOM_SIZE - EPSILON
+            room.width < minSize - EPSILON ||
+            room.length < minSize - EPSILON
         ) {
             return false;
         }
@@ -1054,21 +1250,15 @@ function isValidCandidate(layout) {
 
     for (let i = 0; i < rooms.length; i++) {
         for (let j = i + 1; j < rooms.length; j++) {
-            const a = rooms[i];
-            const b = rooms[j];
+            if (rectanglesOverlap(rooms[i], rooms[j])) {
+                return false;
+            }
+        }
+    }
 
-            const overlapX =
-                Math.min(a.x + a.width, b.x + b.width) -
-                Math.max(a.x, b.x);
-
-            const overlapY =
-                Math.min(a.y + a.length, b.y + b.length) -
-                Math.max(a.y, b.y);
-
-            if (
-                overlapX > EPSILON &&
-                overlapY > EPSILON
-            ) {
+    for (const room of rooms) {
+        for (const fixture of getSolidFixtures()) {
+            if (rectanglesOverlap(room, fixture)) {
                 return false;
             }
         }
@@ -1077,25 +1267,33 @@ function isValidCandidate(layout) {
     return true;
 }
 
+// Snap the wall to the 6-inch grid. If that position breaks a rule,
+// step back towards where the wall started until it is valid.
 function findValidMovement(requestedMovement) {
-    let low = 0;
-    let high = 1;
+    const d = dragging;
 
-    for (let i = 0; i < 30; i++) {
-        const middle = (low + high) / 2;
+    // "right" and "top" walls move in the + direction of the plan.
+    const direction =
+        d.wall === "right" || d.wall === "top" ? 1 : -1;
 
-        const layout = getCandidateLayout(
-            requestedMovement * middle
-        );
+    const snappedLine = snapToGrid(
+        d.line + requestedMovement * direction
+    );
 
-        if (isValidCandidate(layout)) {
-            low = middle;
-        } else {
-            high = middle;
-        }
+    let movement = (snappedLine - d.line) * direction;
+
+    while (
+        Math.abs(movement) > EPSILON &&
+        !isValidCandidate(getCandidateLayout(movement))
+    ) {
+        const step = Math.sign(movement) * SNAP_STEP;
+
+        movement = Math.abs(movement) <= SNAP_STEP + EPSILON
+            ? 0
+            : movement - step;
     }
 
-    return requestedMovement * low;
+    return movement;
 }
 
 function resizeRooms(event) {
@@ -1122,17 +1320,17 @@ function resizeRooms(event) {
         movement = point.y - d.startY;
     }
 
+    // Used later to explain why a wall did not move.
+    if (Math.abs(movement) >= SNAP_STEP) {
+        d.triedToMove = true;
+    }
+
     const layout = getCandidateLayout(
         findValidMovement(movement)
     );
 
-    Object.assign(d.room, layout.selected);
-
-    for (const other of d.adjacentRooms) {
-        Object.assign(
-            other,
-            layout.changes.get(other.id)
-        );
+    for (const item of [...d.sameSide, ...d.otherSide]) {
+        Object.assign(item, layout.changes.get(item.id));
     }
 
     render();
@@ -1282,6 +1480,10 @@ function drawDoor(door) {
         event.stopPropagation();
 
         door.isOpen = !door.isOpen;
+
+        addHistoryEntry(door.isOpen ? "Opened a door" : "Closed a door", [
+            `${room.name} door (${door.wall} wall)`
+        ]);
 
         render();
     });
@@ -1567,6 +1769,101 @@ function updateRoomInfo() {
     totalRoomArea.textContent = formatNumber(
         getTotalRoomArea(house)
     );
+
+    updateRulesCheck();
+}
+
+// ==========================================
+// RULES CHECK (live, recalculated on every render)
+// ==========================================
+
+function roomsTouch(a, b) {
+    const touchX =
+        Math.abs(a.x + a.width - b.x) < EPSILON ||
+        Math.abs(b.x + b.width - a.x) < EPSILON;
+
+    const touchY =
+        Math.abs(a.y + a.length - b.y) < EPSILON ||
+        Math.abs(b.y + b.length - a.y) < EPSILON;
+
+    return (
+        (touchX && spansOverlap([a.y, a.y + a.length], [b.y, b.y + b.length])) ||
+        (touchY && spansOverlap([a.x, a.x + a.width], [b.x, b.x + b.width]))
+    );
+}
+
+function getRulesResults() {
+    const results = [];
+
+    const plotArea = house.plot.width * house.plot.length;
+    const buildable = getPlayableArea(house);
+    const coverageLimit = getCoverageLimit(house);
+    const roomArea = getTotalRoomArea(house);
+
+    results.push({
+        ok: true,
+        text: `Plot ${formatNumber(house.plot.width)} × ${formatNumber(house.plot.length)} ft = ${formatNumber(plotArea)} sq ft`
+    });
+
+    results.push({
+        ok: true,
+        text: `Buildable area inside setbacks: ${formatNumber(buildable)} sq ft`
+    });
+
+    results.push({
+        ok: roomArea <= coverageLimit + EPSILON,
+        text: `Room area ${formatNumber(roomArea)} sq ft of ${formatNumber(coverageLimit)} sq ft allowed (${house.plot.coveragePercent}% ground coverage)`
+    });
+
+    const tooSmall = house.rooms.filter(room =>
+        room.width < getMinSize(room) - EPSILON ||
+        room.length < getMinSize(room) - EPSILON
+    );
+
+    results.push({
+        ok: tooSmall.length === 0,
+        text: tooSmall.length === 0
+            ? "All rooms meet the minimum size"
+            : `Too small: ${tooSmall.map(room => room.name).join(", ")}`
+    });
+
+    const shafts = (house.fixtures || []).filter(
+        fixture => fixture.type === "shaft"
+    );
+
+    if (shafts.length > 0) {
+        for (const room of house.rooms.filter(item => item.wet)) {
+            const touchesShaft = shafts.some(shaft =>
+                roomsTouch(room, shaft)
+            );
+
+            results.push({
+                ok: touchesShaft,
+                text: touchesShaft
+                    ? `${room.name} touches the plumbing shaft`
+                    : `${room.name} no longer touches the plumbing shaft (pipes would need a long run)`
+            });
+        }
+    }
+
+    return results;
+}
+
+function updateRulesCheck() {
+    const rulesList = document.getElementById("rulesCheck");
+
+    if (!rulesList) return;
+
+    rulesList.replaceChildren();
+
+    for (const result of getRulesResults()) {
+        const item = document.createElement("li");
+
+        item.textContent = `${result.ok ? "✅" : "⚠️"} ${result.text}`;
+        item.style.color = result.ok ? "#166534" : "#b45309";
+
+        rulesList.appendChild(item);
+    }
 }
 
 // ==========================================
@@ -1586,12 +1883,25 @@ function render() {
 
     const s = house.plot.setbacks;
 
-    drawRect(
+    // Buildable area inside the setbacks (light green, dashed edge).
+    const buildableArea = drawRect(
         s.left,
         s.rear,
         house.plot.width - s.left - s.right,
         house.plot.length - s.front - s.rear,
-        "none"
+        "#e8f5e9"
+    );
+
+    buildableArea.setAttribute("stroke", "#2e7d32");
+    buildableArea.setAttribute("stroke-dasharray", "0.4 0.3");
+    buildableArea.style.pointerEvents = "none";
+
+    // The road is at the front of the plot (bottom of the drawing).
+    drawText(
+        house.plot.width / 2,
+        house.plot.length - 0.6,
+        `ROAD SIDE (front setback ${formatNumber(s.front)} ft)`,
+        0.6
     );
 
     for (const room of house.rooms) {
@@ -1627,7 +1937,11 @@ function render() {
 
         const area = room.width * room.length;
 
-        drawText(centerX, centerY - 0.7, room.name);
+        drawText(
+            centerX,
+            centerY - 0.7,
+            room.locked ? `🔒 ${room.name}` : room.name
+        );
 
         drawText(
             centerX,
@@ -1641,6 +1955,28 @@ function render() {
             centerY + 1.1,
             `${formatNumber(area)} sq ft`,
             0.7
+        );
+    }
+
+    // Plumbing shaft and other fixed service zones (architect-locked).
+    for (const fixture of getSolidFixtures()) {
+        const y = house.plot.length - fixture.y - fixture.length;
+
+        const block = drawRect(
+            fixture.x,
+            y,
+            fixture.width,
+            fixture.length,
+            "#9e9e9e"
+        );
+
+        block.style.pointerEvents = "none";
+
+        drawText(
+            fixture.x + fixture.width / 2,
+            y + fixture.length / 2 + 0.2,
+            "🔒 Shaft",
+            0.5
         );
     }
 
@@ -1663,7 +1999,7 @@ function render() {
 
     // Keep the 3D model synchronized.
     if (window.update3DHouse && house) {
-        window.update3DHouse(house);
+        window.update3DHouse(house, selectionID);
     }
 
     // Automatically save every completed change.
@@ -1684,7 +2020,46 @@ svg.addEventListener("pointermove", event => {
     }
 });
 
-svg.addEventListener("pointerup", () => {
+// Called when the mouse button is released (or the drag is cancelled):
+// record what changed in the design history, then save.
+function finishEditing() {
+    if (dragging) {
+        const changes = describeRoomChanges(dragging.originals);
+
+        if (changes.length > 0) {
+            addHistoryEntry("Resized rooms", changes);
+
+            showPlanMessage(
+                "Wall moved. 2D, 3D and the rules check are updated.",
+                "#166534"
+            );
+        } else if (dragging.triedToMove) {
+            showPlanMessage(
+                "That wall can't move there: it would break the setbacks, a minimum room size, or the plumbing shaft.",
+                "#b45309"
+            );
+        }
+    }
+
+    if (windowDragging) {
+        const w = windowDragging.windowData;
+        const oldWidth = windowDragging.originalWidth;
+        const resized = Math.abs(w.width - oldWidth) > EPSILON;
+        const moved =
+            Math.abs(w.offset - windowDragging.originalOffset) > EPSILON;
+
+        if (resized) {
+            addHistoryEntry("Resized a window", [
+                `${windowDragging.room.name} window: width ` +
+                `${formatNumber(oldWidth)} → ${formatNumber(w.width)} ft`
+            ]);
+        } else if (moved) {
+            addHistoryEntry("Moved a window", [
+                `${windowDragging.room.name} window (${w.wall} wall)`
+            ]);
+        }
+    }
+
     const hadChanges = dragging || windowDragging;
 
     dragging = null;
@@ -1693,18 +2068,10 @@ svg.addEventListener("pointerup", () => {
     if (hadChanges) {
         saveHouse();
     }
-});
+}
 
-svg.addEventListener("pointercancel", () => {
-    const hadChanges = dragging || windowDragging;
-
-    dragging = null;
-    windowDragging = null;
-
-    if (hadChanges) {
-        saveHouse();
-    }
-});
+svg.addEventListener("pointerup", finishEditing);
+svg.addEventListener("pointercancel", finishEditing);
 
 
 fetch("nirman_house_model.json")
@@ -1729,6 +2096,7 @@ fetch("nirman_house_model.json")
         autosaveEnabled = true;
 
         render();
+        showHistory();
 
         updateSaveStatus(
             "Design ready",

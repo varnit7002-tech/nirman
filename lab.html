@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NIRMAN</title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="style.css">
     <script type="importmap">
 {
@@ -17,7 +18,7 @@
 <body>
    
  
-    <h2 id="mainTitle">NIRMAN - House Designer</h2>
+    <h2 id="mainTitle"><a href="index.html" title="Back to the home page">NIRMAN</a> - House Designer</h2>
 
     <div id="workspace">
 
@@ -47,6 +48,12 @@
                     Total Room Area:
                     <span id="totalRoomArea">0</span> sq ft
                 </h3>
+
+                <h3>Rules Check</h3>
+                <ul id="rulesCheck"></ul>
+
+                <h3>Design History</h3>
+                <ul id="historyList"></ul>
             </div>
 
         </div>
@@ -74,6 +81,7 @@
     </div>
 
     <script src="house.js"></script>
+    <script src="history.js"></script>
     <script src="draw.js"></script>
     <script type="module" src="threeD.js"></script>
 
