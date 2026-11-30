@@ -328,6 +328,28 @@ function drawWindow(windowData) {
     drawHandle(p.x1, p.y1, p.x2, p.y2, windowData, "windows");
 }
 
+function drawArea(area) {
+    const room = house.rooms.find(item => item.id === area.roomId);
+    if (!room) return;
+
+    const x = Math.max(area.x, room.x);
+    const y = Math.max(area.y, room.y);
+    const width = Math.min(area.x + area.width, room.x + room.width) - x;
+    const length = Math.min(area.y + area.length, room.y + room.length) - y;
+    if (width <= 0 || length <= 0) return;
+
+    const rect = svgElement("rect", {
+        x, y: house.plot.length - y - length, width, height: length, class: "area",
+        fill: "rgba(168, 85, 247, 0.15)", stroke: "#a855f7", "stroke-width": 0.1, "stroke-dasharray": "0.3 0.2"
+    });
+    rect.addEventListener("pointerdown", event => {
+        event.stopPropagation();
+        removeArea(area);
+    });
+
+    drawText(x + width / 2, house.plot.length - y - length / 2 + 0.2, area.name, Math.min(0.6, width / Math.max(area.name.length, 1) * 1.6));
+}
+
 function drawWallOpening(opening) {
     const p = getWallPosition(opening);
     if (!p) return;
@@ -411,6 +433,8 @@ function render() {
         drawText(centerX, centerY + 1.1, `${formatNumber(room.width * room.length)} sq ft`, 0.7);
     }
 
+    for (const area of house.areas || []) drawArea(area);
+
     for (const fixture of house.fixtures || []) {
         const top = svgTop(fixture);
         drawRect(fixture.x, top, fixture.width, fixture.length, "#9e9e9e").style.pointerEvents = "none";
@@ -428,9 +452,9 @@ function render() {
 }
 
 svg.style.touchAction = "none";
-svg.addEventListener("pointermove", event => itemDrag ? moveItem(event) : resizeRooms(event));
-svg.addEventListener("pointerup", () => finishItemDrag() || finishEditing());
-svg.addEventListener("pointercancel", () => finishItemDrag() || finishEditing());
+svg.addEventListener("pointermove", event => itemDrag ? moveItem(event) : toolDrag ? updateToolDrag(event) : resizeRooms(event));
+svg.addEventListener("pointerup", event => finishItemDrag() || finishToolDrag(event) || finishEditing());
+svg.addEventListener("pointercancel", event => finishItemDrag() || finishToolDrag(event) || finishEditing());
 
 window.addEventListener("nirman:3d-select", event => {
     if (event.detail?.type !== "room" || !house) return;

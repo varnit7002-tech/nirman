@@ -9,7 +9,10 @@ const EYE_HEIGHT = 5.3;
 const PLAYER_RADIUS = 0.3;
 const WALK_SPEED = 3.5;
 const EPSILON = 0.001;
-const ROOM_COLORS = { living: "#e6c9a8", bedroom: "#b5d8f0", passage: "#d5d5d5", kitchen: "#b8dfb8", bathroom: "#a8dce8" };
+const ROOM_COLORS = {
+    living: "#e6c9a8", bedroom: "#b5d8f0", passage: "#d5d5d5", kitchen: "#b8dfb8", bathroom: "#a8dce8",
+    pooja: "#fde68a", store: "#e5e7eb", study: "#c7d2fe"
+};
 const KEYS = {
     KeyW: "forward", ArrowUp: "forward",
     KeyS: "backward", ArrowDown: "backward",
@@ -343,6 +346,20 @@ function update3DHouse(house, selectedRoomId = null) {
 
         const floor = addBox(room.width, 0.12, room.length, floorMaterial, room.x + room.width / 2, 0.06, room.y + room.length / 2);
         floor.userData.roomId = room.id;
+    }
+
+    for (const area of house.areas || []) {
+        const room = house.rooms.find(item => item.id === area.roomId);
+        if (!room) continue;
+
+        const x = Math.max(area.x, room.x);
+        const y = Math.max(area.y, room.y);
+        const width = Math.min(area.x + area.width, room.x + room.width) - x;
+        const length = Math.min(area.y + area.length, room.y + room.length) - y;
+
+        if (width > 0 && length > 0) {
+            addBox(width, 0.02, length, material("#d8b4fe"), x + width / 2, 0.13, y + length / 2).userData.roomId = room.id;
+        }
     }
 
     for (const fixture of house.fixtures || []) {
