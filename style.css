@@ -414,3 +414,17 @@ body {
 .full-3d #threeView {
     height: 100%;
 }
+
+#roomHud {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    background: rgba(17, 24, 39, 0.75);
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    transform: translateX(-50%);
+    pointer-events: none;
+}

@@ -4,9 +4,10 @@ import { PointerLockControls } from "three/addons/controls/PointerLockControls.j
 import { planFurniture, furnitureBoxes } from "./furniture.js";
 
 const WALL_HEIGHT = 10;
-const WALL_THICKNESS = 0.2;
+const OUTER_WALL = 0.75;
+const INNER_WALL = 0.375;
 const DOOR_HEIGHT = 7;
-const EYE_HEIGHT = 5.5;
+const EYE_HEIGHT = 5.25;
 const PLAYER_RADIUS = 0.3;
 const WALK_SPEED = 3.5;
 const EPSILON = 0.001;
@@ -60,6 +61,7 @@ const labelGroup = new THREE.Group();
 scene.add(houseGroup, labelGroup);
 let lastSelected = null;
 let ceilings = [];
+let currentHouse = null;
 let person = null;
 
 const material = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
@@ -135,11 +137,12 @@ function makeLabel(text) {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false }));
-    sprite.scale.set(canvas.width / 30, canvas.height / 30, 1);
+    sprite.scale.set(canvas.width / 40, canvas.height / 40, 1);
     sprite.renderOrder = 10;
     return sprite;
 }
-const wallMaterial = material("#eeeeee");
+const wallMaterial = material("#f2ede3");
+const skirtingMaterial = material("#8b7355");
 const frameMaterial = material("#f5f5f5");
 const glassMaterial = new THREE.MeshPhysicalMaterial({ color: "#83c9e8", transparent: true, opacity: 0.55, roughness: 0.15 });
 
@@ -184,9 +187,10 @@ insideButton.addEventListener("click", () => {
     const house = window.nirmanHouse;
     if (!house) return;
 
-    const room = house.rooms[0];
-    const startX = room.x + room.width / 2;
-    const startZ = house.plot.length - room.y - room.length / 2;
+    const mainDoor = (house.doors || []).find(door => door.id === "mainDoor" && door.wall === "bottom");
+    const room = (mainDoor && house.rooms.find(item => item.id === mainDoor.roomId)) || house.rooms[0];
+    const startX = mainDoor ? room.x + mainDoor.offset + mainDoor.width / 2 : room.x + room.width / 2;
+    const startZ = house.plot.length - (mainDoor ? room.y + 2.5 : room.y + room.length / 2);
     const free = [0, 1, 2, 3, 4].flatMap(r => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r]])
         .find(([dx, dz]) => canMoveTo(startX + dx, startZ + dz)) || [0, 0];
 
@@ -403,15 +407,69 @@ function getOpeningsOnWall(wall, house) {
     return openings.sort((a, b) => a.start - b.start);
 }
 
+function roomAt(x, y) {
+    return currentHouse.rooms.some(room => x > room.x && x < room.x + room.width && y > room.y && y < room.y + room.length);
+}
+
 function addWallPiece(wall, start, end, bottom, top, pieceMaterial = wallMaterial) {
     if (end - start <= EPSILON || top - bottom <= EPSILON) return;
 
     const middle = (start + end) / 2;
+    const sideA = wall.horizontal ? roomAt(middle, wall.coordinate - 0.3) : roomAt(wall.coordinate - 0.3, middle);
+    const sideB = wall.horizontal ? roomAt(middle, wall.coordinate + 0.3) : roomAt(wall.coordinate + 0.3, middle);
+    const outer = sideA !== sideB;
+    const thickness = outer ? OUTER_WALL : INNER_WALL;
+    const shift = outer ? (sideA ? 1 : -1) * thickness / 2 : 0;
+
+    if (outer && Math.abs(start - wall.start) < EPSILON) start -= thickness;
+    if (outer && Math.abs(end - wall.end) < EPSILON) end += thickness;
+
     const y = (bottom + top) / 2;
+    const center = (start + end) / 2;
 
     collisionMeshes.push(wall.horizontal
-        ? addBox(end - start, top - bottom, WALL_THICKNESS, pieceMaterial, middle, y, wall.coordinate)
-        : addBox(WALL_THICKNESS, top - bottom, end - start, pieceMaterial, wall.coordinate, y, middle));
+        ? addBox(end - start, top - bottom, thickness, pieceMaterial, center, y, wall.coordinate + shift)
+        : addBox(thickness, top - bottom, end - start, pieceMaterial, wall.coordinate + shift, y, center));
+
+    if (bottom === 0 && pieceMaterial === wallMaterial) {
+        if (wall.horizontal) addBox(end - start, 0.35, thickness + 0.06, skirtingMaterial, center, 0.3, wall.coordinate + shift);
+        else addBox(thickness + 0.06, 0.35, end - start, skirtingMaterial, wall.coordinate + shift, 0.3, center);
+    }
+}
+
+function addTree(x, y, size) {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * size, 0.45 * size, 6 * size, 8), material("#7c5a3a"));
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(3.6 * size, 14, 10), material("#4d8b3c", { roughness: 1 }));
+    trunk.position.set(x, 3 * size, y);
+    crown.position.set(x, 8 * size, y);
+    trunk.castShadow = crown.castShadow = true;
+    houseGroup.add(trunk, crown);
+}
+
+function addSurroundings(house) {
+    const { width, length } = house.plot;
+    const compound = material("#cbb89b");
+    const mainDoor = (house.doors || []).find(door => door.id === "mainDoor");
+    const doorRoom = mainDoor && house.rooms.find(room => room.id === mainDoor.roomId);
+    const gate = doorRoom ? doorRoom.x + mainDoor.offset + mainDoor.width / 2 : width / 2;
+    const gateHalf = 4;
+
+    addBox(width, 4, 0.5, compound, width / 2, 2, length - 0.25);
+    addBox(0.5, 4, length, compound, 0.25, 2, length / 2);
+    addBox(0.5, 4, length, compound, width - 0.25, 2, length / 2);
+    addBox(gate - gateHalf, 4, 0.5, compound, (gate - gateHalf) / 2, 2, 0.25);
+    addBox(width - gate - gateHalf, 4, 0.5, compound, (width + gate + gateHalf) / 2, 2, 0.25);
+    addBox(1, 6, 1, compound, gate - gateHalf, 3, 0.25);
+    addBox(1, 6, 1, compound, gate + gateHalf, 3, 0.25);
+
+    addBox(width + 60, 0.1, 22, material("#4b5563", { roughness: 1 }), width / 2, -0.2, -11);
+    addBox(width + 60, 0.02, 0.3, material("#f8fafc"), width / 2, -0.14, -11);
+    addBox(width + 60, 0.3, 4, material("#a8a29e"), width / 2, -0.1, -2);
+
+    addTree(-7, length * 0.35, 1);
+    addTree(width + 7, length * 0.7, 1.2);
+    addTree(-8, length - 6, 1.3);
+    addTree(width + 6, 6, 0.9);
 }
 
 function addWindow(wall, opening) {
@@ -490,6 +548,7 @@ function update3DHouse(house, selectedRoomId = null) {
 
     const { width, length } = house.plot;
 
+    currentHouse = house;
     houseGroup.clear();
     labelGroup.clear();
     collisionMeshes = [];
@@ -509,9 +568,14 @@ function update3DHouse(house, selectedRoomId = null) {
         label.position.set(room.x + room.width / 2, WALL_HEIGHT + 2, length - room.y - room.length / 2);
         labelGroup.add(label);
 
-        const ceiling = addBox(room.width + 0.2, 0.4, room.length + 0.2, material("#f1efe9"), room.x + room.width / 2, WALL_HEIGHT + 0.2, room.y + room.length / 2);
+        const ceiling = addBox(room.width + 0.2, 0.4, room.length + 0.2, material("#faf8f3"), room.x + room.width / 2, WALL_HEIGHT + 0.2, room.y + room.length / 2);
         ceiling.castShadow = false;
         ceilings.push(ceiling);
+
+        const lamp = new THREE.PointLight(0xfff1dd, 6, Math.max(room.width, room.length) * 1.5, 1);
+        lamp.position.set(room.x + room.width / 2, WALL_HEIGHT - 1, room.y + room.length / 2);
+        houseGroup.add(lamp);
+        ceilings.push(lamp);
     }
 
     labelGroup.visible = show.labels && !walking;
@@ -568,6 +632,8 @@ function update3DHouse(house, selectedRoomId = null) {
         addWall(wall, house);
     }
 
+    addSurroundings(house);
+
     sun.position.set(width / 2 + 40, 70, length / 2 + 30);
     sun.target.position.set(width / 2, 0, length / 2);
     Object.assign(sun.shadow.camera, { left: -width, right: width, top: length, bottom: -length, near: 1, far: 200 });
@@ -576,8 +642,8 @@ function update3DHouse(house, selectedRoomId = null) {
     showCeilings();
 
     if (!cameraReady) {
-        camera.position.set(width * 1.25, length * 0.8, length * 1.25);
-        controls.target.set(width / 2, 0, length / 2);
+        camera.position.set(width / 2 + width * 0.7, Math.max(14, width * 0.45), length + Math.max(28, width * 0.9));
+        controls.target.set(width / 2, 4, length * 0.55);
         cameraReady = true;
     }
 }
@@ -599,8 +665,21 @@ window.addEventListener("keydown", event => {
     if (event.key === "Escape" && !walker.isLocked) setFullScreen(false);
 });
 
+const roomHud = document.getElementById("roomHud");
+
+function showRoomHud() {
+    const house = window.nirmanHouse;
+    const x = camera.position.x;
+    const y = house ? house.plot.length - camera.position.z : 0;
+    const room = walking && house && house.rooms.find(item => x >= item.x && x <= item.x + item.width && y >= item.y && y <= item.y + item.length);
+
+    roomHud.hidden = !room;
+    if (room) roomHud.textContent = `${room.name} · ${room.width} × ${room.length} ft (${Math.round(room.width * room.length)} sq ft)`;
+}
+
 function animate() {
     requestAnimationFrame(animate);
+    showRoomHud();
 
     const now = performance.now();
     const delta = Math.min((now - lastTime) / 1000, 0.05);

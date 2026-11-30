@@ -237,6 +237,15 @@ function findRoomsInText(words) {
         if (!clashes) chosen.push(match);
     }
 
+    if (chosen.length === 0) {
+        const TYPE_WORDS = { living: /\b(hall|living)\b/, bedroom: /\bbedroom\b/, kitchen: /\bkitchen\b/, bathroom: /\b(bathroom|toilet)\b/, passage: /\bpassage\b/ };
+
+        for (const [type, words] of Object.entries(TYPE_WORDS)) {
+            const ofType = house.rooms.filter(room => room.type === type);
+            if (ofType.length === 1 && words.test(text)) chosen.push({ room: ofType[0], index: text.search(words), length: 0 });
+        }
+    }
+
     return chosen.sort((a, b) => a.index - b.index).map(match => match.room);
 }
 
