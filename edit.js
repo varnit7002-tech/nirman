@@ -13,8 +13,10 @@ const TOOL_HINTS = {
 };
 const TYPE_WORDS = [
     [/bed|guest/, "bedroom"], [/kitchen/, "kitchen"], [/bath|toilet|wash|wc/, "bathroom"], [/passage|corridor/, "passage"],
-    [/hall|living|drawing/, "living"], [/pooja|puja|mandir|prayer/, "pooja"], [/store|wardrobe|dress|closet/, "store"], [/study|office/, "study"]
+    [/stair/, "stairs"], [/hall|living|drawing|lounge/, "living"], [/pooja|puja|mandir|prayer/, "pooja"], [/store|wardrobe|dress|closet/, "store"], [/study|office/, "study"]
 ];
+
+const FLOOR_NAMES = ["Ground floor", "First floor", "Second floor", "Third floor"];
 
 let tool = "select";
 let undoStack = [];
@@ -43,7 +45,8 @@ function finishChange(action, changes, by) {
 function undo() {
     if (undoStack.length === 0) return "There is nothing to undo.";
 
-    house = JSON.parse(undoStack.pop());
+    house = prepareHouse(JSON.parse(undoStack.pop()));
+    activeLevel = Math.min(activeLevel, house.levels.length - 1);
     window.nirmanHouse = house;
     if (!findRoom(selectionID)) selectionID = null;
     finishChange("Undid the last change");
@@ -427,7 +430,99 @@ function setTool(name) {
     document.getElementById("toolHint").textContent = TOOL_HINTS[name];
 }
 
+function switchLevel(index) {
+    activeLevel = index;
+    selectionID = null;
+    dragging = null;
+    render();
+}
+
+function countRooms(type) {
+    return house.levels.reduce((total, level) => total + level.rooms.filter(room => room.type === type).length, 0);
+}
+
+function addFloor(by) {
+    if (house.levels.length >= FLOOR_NAMES.length) return `Nirman can draw up to ${FLOOR_NAMES.length} floors for now.`;
+
+    activeLevel = house.levels.length - 1;
+
+    if (!house.rooms.some(room => room.type === "stairs")) {
+        const hall = house.rooms.filter(room => !room.locked && room.type === "living").sort((a, b) => b.width * b.length - a.width * a.length)[0];
+        if (!hall) return "I need a hall to put the stairs in. Cut a 4 ft strip from a room and name it \"Stairs\".";
+
+        const axis = hall.width >= hall.length ? "x" : "y";
+        const size = axis === "x" ? "width" : "length";
+        const message = cutRoom(hall, axis, hall[axis] + hall[size] - 4, "Stairs", by);
+        if (!message.startsWith("Done")) return `There is no room for stairs yet: ${message}`;
+
+        const glass = () => house.windows.filter(item => item.roomId === hall.id).reduce((total, item) => total + item.width * item.height, 0);
+        for (let tries = 0; tries < 2 && glass() < hall.width * hall.length / 10; tries++) addItemSomewhere("window", hall, by);
+    }
+
+    rememberForUndo();
+    const lower = house.levels[activeLevel];
+    const suffix = `_f${activeLevel + 1}`;
+    let bedrooms = countRooms("bedroom");
+    let bathrooms = countRooms("bathroom");
+
+    const rooms = lower.rooms.map(room => {
+        const copy = { ...room, id: room.id + suffix };
+        if (room.type === "living") copy.name = activeLevel === 0 ? "Family lounge" : `Lounge ${activeLevel + 1}`;
+        if (room.type === "kitchen" || room.type === "bedroom") Object.assign(copy, { name: `Bedroom ${++bedrooms}`, type: "bedroom", wet: false, locked: false });
+        if (room.type === "bathroom") copy.name = `Bathroom ${++bathrooms}`;
+        return copy;
+    });
+
+    const copyItems = list => (lower[list] || [])
+        .filter(item => item.id !== "mainDoor")
+        .map(item => ({ ...item, id: item.id + suffix, roomId: item.roomId + suffix }));
+
+    house.levels.push({
+        name: FLOOR_NAMES[house.levels.length],
+        rooms,
+        doors: copyItems("doors"),
+        windows: copyItems("windows"),
+        wallOpenings: copyItems("wallOpenings"),
+        areas: [],
+        fixtures: (lower.fixtures || []).map(fixture => ({ ...fixture, id: fixture.id + suffix }))
+    });
+
+    activeLevel = house.levels.length - 1;
+    selectionID = null;
+    finishChange("Added a floor", [house.levels[activeLevel].name], by);
+    return `Done! I added the ${house.levels[activeLevel].name} with the same outline and stairs in the same place. Change the rooms with Cut, Merge and Rename.`;
+}
+
+function removeFloor(by) {
+    if (house.levels.length <= 1) return "The ground floor can't be removed.";
+
+    rememberForUndo();
+    const removed = house.levels.pop();
+    activeLevel = house.levels.length - 1;
+    selectionID = null;
+    finishChange("Removed a floor", [removed.name], by);
+    return `Done! I removed the ${removed.name}.`;
+}
+
+function showFloorTabs() {
+    const tabs = house.levels.map((level, index) =>
+        makeButton(level.name, index === activeLevel ? "tool-button active" : "tool-button", () => switchLevel(index)));
+
+    tabs.push(makeButton("＋ Add floor", "tool-button", () => {
+        const message = addFloor();
+        if (!message.startsWith("Done")) showToast(message);
+    }));
+
+    if (activeLevel > 0 && activeLevel === house.levels.length - 1) {
+        tabs.push(makeButton("🗑 Remove floor", "tool-button", () =>
+            confirm(`Remove the ${house.levels[activeLevel].name}? You can undo this.`) && removeFloor()));
+    }
+
+    document.getElementById("floorTabs").replaceChildren(...tabs);
+}
+
 function updateEditTools() {
+    if (house) showFloorTabs();
     document.getElementById("undoButton").disabled = undoStack.length === 0;
 
     const room = house && findRoom(selectionID);

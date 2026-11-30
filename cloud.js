@@ -64,6 +64,7 @@ const cloud = {
     newId: collectionName => doc(collection(db, collectionName)).id,
     getDoc: async path => (await getDoc(doc(db, path))).data() || null,
     saveDoc: (path, fields) => setDoc(doc(db, path), fields, { merge: true }),
+    replaceFields: (path, fields) => setDoc(doc(db, path), fields, { mergeFields: Object.keys(fields) }),
     pushToList: (path, field, item) => setDoc(doc(db, path), { [field]: arrayUnion(item) }, { merge: true }),
 
     saveUser(fields) {

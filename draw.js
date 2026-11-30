@@ -15,7 +15,7 @@ const svgTop = item => house.plot.length - item.y - item.length;
 
 function saveHouse() {
     clearTimeout(saveTimer);
-    cloud.saveDoc(openHouse.path, { house, history: designHistory });
+    cloud.replaceFields(openHouse.path, { house, history: designHistory });
 }
 
 function scheduleSave() {
@@ -372,6 +372,13 @@ function render() {
 
     drawText(width / 2, length - 0.6, `ROAD SIDE (front setback ${setbacks.front} ft)`, 0.6);
 
+    for (const room of activeLevel > 0 ? house.levels[activeLevel - 1].rooms : []) {
+        const ghost = drawRect(room.x, svgTop(room), room.width, room.length, "none");
+        ghost.setAttribute("stroke", "#cbd5e1");
+        ghost.setAttribute("stroke-dasharray", "0.3 0.3");
+        ghost.style.pointerEvents = "none";
+    }
+
     for (const room of house.rooms) {
         const top = svgTop(room);
         const fill = selectionID === room.id ? "orange" : room.wet ? "lightblue" : "white";
@@ -402,7 +409,7 @@ function render() {
 
     updateEditTools();
     updateRulesBadge();
-    if (window.update3DHouse) window.update3DHouse(house, selectionID);
+    if (window.update3DHouse) window.update3DHouse(house, selectionID, activeLevel);
 
     scheduleSave();
 }
@@ -424,10 +431,10 @@ function loadHouse() {
         if (mine || dragging) return;
 
         if (data?.house) {
-            house = data.house;
+            house = prepareHouse(data.house);
             designHistory = data.history || [];
         } else if (!house) {
-            house = await loadDesignHouse(openHouse.design);
+            house = prepareHouse(await loadDesignHouse(openHouse.design));
             saveHouse();
         } else {
             return;

@@ -6,6 +6,7 @@ const NIRMAN_HELP = "I can:\n" +
     "• change rooms: \"split bedroom 1\", \"merge the passage with bedroom 2\", \"delete the passage\", \"rename bedroom 2 to study\"\n" +
     "• add doors and windows: \"add a window to the kitchen\"\n" +
     "• mark small areas: \"add a pooja ghar in the hall\"\n" +
+    "• add floors: \"add a floor\", \"go to the first floor\"\n" +
     "• check the rules: \"check the rules\"\n" +
     "• tell you what changed: \"what changed?\", or take it back: \"undo\"";
 
@@ -80,7 +81,7 @@ function projectPrompt(text) {
 
     return `You are Nirman, a friendly assistant inside a house design app used by architects and families ("dreamers").
 You are talking to ${describeUser(user)}. ${place}
-Plot: ${house.plot.width} x ${house.plot.length} ft.
+Plot: ${house.plot.width} x ${house.plot.length} ft. Floors: ${house.levels.map(level => level.name).join(", ")}. Now showing the ${house.levels[activeLevel].name} (rooms below are on this floor).
 Rooms:
 ${rooms.join("\n")}
 Doors:
@@ -107,6 +108,8 @@ Possible actions:
 {"type": "addDoor", "roomId": "<id>"} or {"type": "addWindow", "roomId": "<id>"}
 {"type": "addArea", "roomId": "<id>", "name": "<area name>"} to mark a small area inside a room, like a pooja ghar or wardrobe
 {"type": "removeArea", "name": "<area name>"}
+{"type": "addFloor"} to add a floor on top (with stairs)
+{"type": "showFloor", "floor": <0 for ground, 1 for first...>}
 {"type": "undo"} to take back the last change
 {"type": "rules"} to show the rules check
 {"type": "history"} to show the recent changes
@@ -134,6 +137,11 @@ function runAIPlan(plan) {
         if (action.type === "addWindow" && room) return addItemSomewhere("window", room, byNirman());
         if (action.type === "addArea" && room) return addAreaSomewhere(room, action.name, byNirman());
         if (action.type === "removeArea") return removeNamedArea(action.name);
+        if (action.type === "addFloor") return addFloor(byNirman());
+        if (action.type === "showFloor" && house.levels[action.floor]) {
+            switchLevel(action.floor);
+            return `Now showing the ${house.levels[action.floor].name}.`;
+        }
         if (action.type === "undo") return undo();
         if (action.type === "rules") return rulesText();
         if (action.type === "history") return historyText();
@@ -166,6 +174,17 @@ function answerWithFixedSentences(text) {
     const room = findRoomInText(words);
     const added = words.match(/add (?:a |an |one )?(door|window)/);
     const rename = text.match(/rename (.+?) (?:to|as) (.+)/i);
+
+    const floorWords = { ground: 0, first: 1, second: 2, third: 3 };
+    const goTo = words.match(/\b(ground|first|second|third) floor\b/);
+
+    if (/\b(add|build|make) (a |another |one more |an? extra )?(floor|storey|story)\b/.test(words)) return addFloor(byNirman());
+    if (goTo && /\b(go|show|open|switch|take)\b/.test(words)) {
+        const index = floorWords[goTo[1]];
+        if (index >= house.levels.length) return `There is no ${goTo[1]} floor yet. Say "add a floor".`;
+        switchLevel(index);
+        return `Now showing the ${house.levels[index].name}.`;
+    }
 
     if (/\bundo\b/.test(words)) return undo();
     if (added) return room ? addItemSomewhere(added[1], room, byNirman()) : `Which room? For example: "add a ${added[1]} to bedroom 1".`;

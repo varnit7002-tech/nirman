@@ -9,10 +9,10 @@ const part = (u0, u1, v0, v1, h0, h1, color) => ({ u0, u1, v0, v1, h0, h1, color
 
 function bed(w) {
     return {
-        name: "bed", w, d: 6.8, parts: [
+        name: "bed", w, d: 6.5, parts: [
             part(0, w, 0, 0.3, 0, 3.2, DARK_WOOD),
-            part(0, w, 0.3, 6.8, 0, 1.3, WOOD),
-            part(0.15, w - 0.15, 0.35, 6.7, 1.3, 1.9, WHITE),
+            part(0, w, 0.3, 6.5, 0, 1.3, WOOD),
+            part(0.15, w - 0.15, 0.35, 6.4, 1.3, 1.9, WHITE),
             part(0.3, w - 0.3, 0.5, 1.6, 1.9, 2.2, "#e2e8f0")
         ]
     };
@@ -114,7 +114,7 @@ function keepClear(house) {
 
     for (const item of [...(house.doors || []), ...(house.wallOpenings || [])]) {
         const segment = wallSegment(item, house);
-        if (segment) zones.push({ ...around(segment, item.hinge ? 2.4 : 2), forAll: true });
+        if (segment) zones.push({ ...around(segment, item.hinge ? 2.4 : 2), forAll: true, door: true, vertical: segment.vertical });
     }
 
     for (const item of house.windows || []) {
@@ -127,7 +127,15 @@ function keepClear(house) {
     return zones;
 }
 
-function placeInRoom(room, item, zones, placed) {
+function shrink(zone, keep) {
+    if (keep === 1 || !zone.door) return zone;
+    const across = zone.vertical ? "width" : "length";
+    const along = zone.vertical ? "x" : "y";
+    const cut = zone[across] * (1 - keep) / 2;
+    return { ...zone, [along]: zone[along] + cut, [across]: zone[across] - 2 * cut };
+}
+
+function placeInRoom(room, item, zones, placed, doorClearance = 1) {
     const walls = ["top", "left", "right", "bottom"]
         .map(wall => ({ wall, length: wallFrame(room, wall, 0).length }))
         .sort((a, b) => b.length - a.length);
@@ -135,18 +143,18 @@ function placeInRoom(room, item, zones, placed) {
     for (const { wall, length } of walls) {
         const spots = [];
 
-        for (let offset = 0.2; offset + item.w <= length - 0.2; offset += 0.5) spots.push(offset);
+        for (let offset = 0.25; offset + item.w <= length - 0.25; offset += 0.5) spots.push(offset);
         spots.sort((a, b) => Math.abs(a + item.w / 2 - length / 2) - Math.abs(b + item.w / 2 - length / 2));
 
         for (const offset of spots) {
             const frame = wallFrame(room, wall, offset);
-            const inset = { ...frame, ox: frame.ox + frame.vx * 0.12, oy: frame.oy + frame.vy * 0.12 };
+            const inset = { ...frame, ox: frame.ox + frame.vx * 0.25, oy: frame.oy + frame.vy * 0.25 };
             const box = footprint(inset, item.w, item.d);
             const inside = box.x >= room.x - 0.01 && box.y >= room.y - 0.01 &&
                 box.x + box.width <= room.x + room.width + 0.01 && box.y + box.length <= room.y + room.length + 0.01;
 
             if (!inside) continue;
-            if (zones.some(zone => (zone.forAll || (zone.forTall && item.tall)) && overlaps(zone, box))) continue;
+            if (zones.some(zone => (zone.forAll || (zone.forTall && item.tall)) && overlaps(shrink(zone, doorClearance), box))) continue;
             if (placed.some(other => overlaps(other.box, box))) continue;
 
             return { ...item, roomId: room.id, frame: inset, box };
@@ -161,7 +169,16 @@ export function planFurniture(house) {
     const placed = [];
 
     for (const room of house.rooms) {
-        for (const choices of furnitureFor(room)) {
+        const [main, ...extras] = furnitureFor(room);
+        if (!main) continue;
+
+        const mainSpot = [1, 0.6, 0.3].flatMap(keep => main.map(item => [item, keep]))
+            .map(([item, keep]) => placeInRoom(room, item, zones, placed, keep)).find(Boolean);
+
+        if (!mainSpot) continue;
+        placed.push(mainSpot);
+
+        for (const choices of extras) {
             const spot = choices.map(item => placeInRoom(room, item, zones, placed)).find(Boolean);
             if (spot) placed.push(spot);
         }
