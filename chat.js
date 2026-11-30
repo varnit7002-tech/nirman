@@ -144,7 +144,8 @@ function runAIPlan(plan) {
 }
 
 function rulesText() {
-    return getRulesResults().map(result => `${result.ok ? "✅" : "⚠️"} ${result.text}`).join("\n");
+    return getRuleGroups().map(([group, results]) =>
+        `${group}:\n${results.map(result => `${ruleIcon(result)} ${result.text}`).join("\n")}`).join("\n\n");
 }
 
 function historyText() {

@@ -32,13 +32,6 @@ function spansOverlap(a, b) {
     return Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > EPSILON;
 }
 
-function roomsTouch(a, b) {
-    const touchX = Math.abs(a.x + a.width - b.x) < EPSILON || Math.abs(b.x + b.width - a.x) < EPSILON;
-    const touchY = Math.abs(a.y + a.length - b.y) < EPSILON || Math.abs(b.y + b.length - a.y) < EPSILON;
-
-    return (touchX && spansOverlap(getSpan(a, true), getSpan(b, true))) ||
-        (touchY && spansOverlap(getSpan(a, false), getSpan(b, false)));
-}
 
 function svgElement(tag, attributes) {
     const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -358,44 +351,6 @@ function drawWallOpening(opening) {
     drawLine(p.x1, p.y1, p.x2, p.y2, "#2563eb", 0.08, { "stroke-dasharray": "0.25 0.2" });
 }
 
-function getRulesResults() {
-    const plot = house.plot;
-    const roomArea = getTotalRoomArea(house);
-    const coverageLimit = getCoverageLimit(house);
-    const tooSmall = house.rooms.filter(room =>
-        Math.min(room.width, room.length) < getMinSize(room) - EPSILON
-    );
-
-    const results = [
-        { ok: true, text: `Plot ${plot.width} × ${plot.length} ft = ${formatNumber(plot.width * plot.length)} sq ft` },
-        { ok: true, text: `Buildable area inside setbacks: ${formatNumber(getPlayableArea(house))} sq ft` },
-        {
-            ok: roomArea <= coverageLimit + EPSILON,
-            text: `Room area ${formatNumber(roomArea)} sq ft of ${formatNumber(coverageLimit)} sq ft allowed (${plot.coveragePercent}% ground coverage)`
-        },
-        {
-            ok: tooSmall.length === 0,
-            text: tooSmall.length === 0
-                ? "All rooms meet the minimum size"
-                : `Too small: ${tooSmall.map(room => room.name).join(", ")}`
-        }
-    ];
-
-    const shafts = (house.fixtures || []).filter(fixture => fixture.type === "shaft");
-
-    for (const room of house.rooms.filter(item => item.wet && shafts.length > 0)) {
-        const ok = shafts.some(shaft => roomsTouch(room, shaft));
-
-        results.push({
-            ok,
-            text: ok
-                ? `${room.name} touches the plumbing shaft`
-                : `${room.name} no longer touches the plumbing shaft (pipes would need a long run)`
-        });
-    }
-
-    return results;
-}
 
 function render() {
     const { width, length, setbacks } = house.plot;
@@ -446,6 +401,7 @@ function render() {
     (house.windows || []).forEach(drawWindow);
 
     updateEditTools();
+    updateRulesBadge();
     if (window.update3DHouse) window.update3DHouse(house, selectionID);
 
     scheduleSave();
