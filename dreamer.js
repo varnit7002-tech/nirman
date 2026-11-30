@@ -11,6 +11,7 @@ function say(from, text) {
     conversation.messages.push(newMessage(from, from === "nirman" ? "Nirman" : user.name, text));
     cloud.saveUser({ dreamerChat: conversation });
     showMessages(messageList, conversation.messages, "dreamer");
+    if (from === "nirman") speak(text);
 }
 
 function startTalking() {
@@ -19,7 +20,51 @@ function startTalking() {
     chatInput.focus();
 }
 
-function answer(text) {
+async function answer(text) {
+    const logos = document.querySelectorAll(".nirman-logo");
+    logos.forEach(logo => logo.classList.add("thinking"));
+
+    try {
+        const result = await cloud.askAI(dreamerPrompt(text));
+        const learned = ["plotWidth", "plotLength", "bedrooms"].filter(key => Number(result[key]) > 0 && Number(result[key]) !== conversation[key]);
+        learned.forEach(key => conversation[key] = Number(result[key]));
+
+        const allKnown = conversation.plotWidth && conversation.plotLength && conversation.bedrooms;
+
+        if (result.showAll) showDesigns(DESIGNS, result.reply || "Here are all the houses I have.");
+        else if (allKnown && (learned.length > 0 || result.showHouses)) suggestHouses();
+        else say("nirman", result.reply);
+    } catch (error) {
+        console.warn("AI not available, using fixed sentences:", error.message);
+        answerWithFixedSentences(text);
+    }
+
+    logos.forEach(logo => logo.classList.remove("thinking"));
+}
+
+function dreamerPrompt(text) {
+    const known = value => value || "unknown";
+    const designs = DESIGNS.map(design => `- ${design.name}: ${design.plotWidth} x ${design.plotLength} ft plot, ${design.bedrooms} bedroom(s), ${design.about}`);
+    const recentChat = conversation.messages.slice(-12).map(message => `${message.name}: ${message.text}`);
+
+    return `You are Nirman, a friendly assistant that helps a family (a "dreamer") find a house design to start from.
+You are talking to ${user.name}.
+Known so far: plot ${known(conversation.plotWidth)} x ${known(conversation.plotLength)} ft, bedrooms: ${known(conversation.bedrooms)}.
+Designs the app can show:
+${designs.join("\n")}
+Recent chat:
+${recentChat.join("\n")}
+
+New message: ${text}
+
+Answer with JSON only: {"reply": "...", "plotWidth": number or null, "plotLength": number or null, "bedrooms": number or null, "showHouses": true or false, "showAll": true or false}
+- Fill plotWidth, plotLength and bedrooms only with numbers the dreamer said (feet; "20 by 35" means 20 and 35; "2BHK" means 2 bedrooms).
+- showHouses: true when they want to see houses again.
+- showAll: true only when they ask to see every house.
+- reply: one or two short, warm sentences. If the plot size or the number of bedrooms is missing, ask for it. Do not describe the houses yourself; the app shows them.`;
+}
+
+function answerWithFixedSentences(text) {
     const words = text.toLowerCase();
     const plot = words.match(/(\d+(?:\.\d+)?)\s*(?:x|×|\*|by)\s*(\d+(?:\.\d+)?)/);
     const rooms = words.match(/(\d+|one|two|three|four|five)\s*(?:bhk|bed|bedroom|bedrooms|room|rooms)\b/);
@@ -153,6 +198,7 @@ document.getElementById("chatForm").addEventListener("submit", event => {
 
 requireUser("dreamer").then(loggedIn => {
     user = loggedIn;
+    setupVoice(document.getElementById("chatForm"), chatInput);
     conversation = user.dreamerChat || { messages: [], plotWidth: null, plotLength: null, bedrooms: null, designIds: [] };
     document.getElementById("greeting").textContent = `Hey ${user.name}, welcome to Nirman`;
 

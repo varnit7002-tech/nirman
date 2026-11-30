@@ -74,6 +74,7 @@ function showCreateForm() {
 function setupChat(onSend) {
     const input = document.getElementById("chatInput");
     input.focus();
+    setupVoice(document.getElementById("chatForm"), input);
 
     document.getElementById("chatForm").addEventListener("submit", event => {
         event.preventDefault();
@@ -136,9 +137,40 @@ function showNirmanChat() {
 function nirmanSays(text, from = "nirman") {
     nirmanMessages.push(newMessage(from, from === "nirman" ? "Nirman" : user.name, text));
     showMessages(document.getElementById("messageList"), nirmanMessages, "architect");
+    if (from === "nirman") speak(text);
 }
 
-function answer(text) {
+async function answer(text) {
+    const logo = document.getElementById("nirmanLogo");
+    logo.classList.add("thinking");
+
+    try {
+        const myProjects = getMyProjects();
+        const result = await cloud.askAI(`You are Nirman, a friendly assistant for architect ${user.name} in a house design app.
+Their projects: ${myProjects.map(project => `"${project.name}" (${project.location}, ${describeStatus(project)}, ${countUnread(project)} unread)`).join("; ") || "none yet"}.
+Recent chat:
+${nirmanMessages.slice(-12).map(message => `${message.name}: ${message.text}`).join("\n")}
+
+New message: ${text}
+
+Answer with JSON only: {"reply": "...", "action": "create" or "open" or "none", "projectName": "exact name from the list or empty"}
+- "create" when they want to start a new project, "open" when they want to see one project (give its exact name).
+- reply: one or two short, warm sentences. You can answer questions about their projects from the list above.`);
+
+        const project = myProjects.find(item => item.name.toLowerCase() === String(result.projectName).toLowerCase());
+
+        if (result.action === "create") showCreateForm();
+        else if (result.action === "open" && project) showProjectChat(project.id);
+        else nirmanSays(result.reply);
+    } catch (error) {
+        console.warn("AI not available, using fixed sentences:", error.message);
+        answerWithFixedSentences(text);
+    }
+
+    logo.classList.remove("thinking");
+}
+
+function answerWithFixedSentences(text) {
     const words = text.toLowerCase();
     const myProjects = getMyProjects();
     const project = myProjects.find(item => words.includes(item.name.toLowerCase()));

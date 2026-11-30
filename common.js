@@ -23,6 +23,40 @@ function makeButton(label, className, onClick) {
     return button;
 }
 
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let spokenMessage = false;
+
+function setupVoice(form, input) {
+    if (!SpeechRecognition) return;
+
+    const mic = makeButton("🎤", "button button-light mic-button", () => {
+        const recognition = new SpeechRecognition();
+        recognition.lang = "en-IN";
+
+        recognition.onresult = event => {
+            input.value = event.results[0][0].transcript;
+            spokenMessage = true;
+            form.requestSubmit();
+        };
+        recognition.onend = () => mic.classList.remove("listening");
+
+        mic.classList.add("listening");
+        recognition.start();
+    });
+
+    mic.type = "button";
+    mic.title = "Speak to Nirman";
+    form.insertBefore(mic, form.lastElementChild);
+}
+
+function speak(text) {
+    if (!spokenMessage || !window.speechSynthesis) return;
+
+    spokenMessage = false;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance(text.replace(/[✅⚠️🔒•]/g, "")));
+}
+
 function describeUser(user) {
     return `${user.name} (${user.role === "architect" ? "Architect" : "Dreamer"})`;
 }

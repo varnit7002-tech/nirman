@@ -321,3 +321,20 @@ textarea {
     flex: 1;
         min-width: 0;
 }
+
+.mic-button.listening {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.nirman-logo.thinking {
+    animation: thinking 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes thinking {
+    to {
+        transform: scale(1.12);
+        border-color: var(--blue);
+        color: var(--blue);
+    }
+}

@@ -6,6 +6,7 @@ import {
 import {
     getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, where, arrayUnion
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-ai.js";
 
 const app = initializeApp({
     apiKey: "AIzaSyAXYQWgKQd7QnGveqneWPsUBzj_PCcl_T4",
@@ -18,6 +19,11 @@ const app = initializeApp({
 
 const auth = getAuth(app);
 const db = getFirestore(app);
+const AI_ENABLED = false;
+const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
+    model: "gemini-2.5-flash",
+    generationConfig: { responseMimeType: "application/json" }
+});
 
 await setPersistence(auth, browserSessionPersistence);
 
@@ -45,6 +51,11 @@ const cloud = {
     signInWithGoogle: async () => loadUser((await signInWithPopup(auth, new GoogleAuthProvider())).user),
     signInWithEmail: async (email, password) => loadUser((await signInWithEmailAndPassword(auth, email, password)).user),
     signUpWithEmail: async (name, email, password) => loadUser((await createUserWithEmailAndPassword(auth, email, password)).user, name),
+    askAI: async prompt => {
+        if (!AI_ENABLED) throw new Error("AI is switched off until billing is set up");
+        return JSON.parse((await model.generateContent(prompt)).response.text());
+    },
+
     signOut: async () => {
         await signOut(auth);
         cloud.user = null;
