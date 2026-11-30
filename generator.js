@@ -18,10 +18,10 @@ function loadDesignHouse(design) {
     return Promise.resolve(generateHouse(design.plotWidth, design.plotLength, design.bedrooms));
 }
 
-function generateHouse(width, length, bedrooms) {
+function generateHouse(width, length, bedrooms, hallLength) {
     if (!(width >= 15 && length >= 25 && width <= 100 && length <= 150 && bedrooms >= 1 && bedrooms <= 4)) return null;
 
-    const side = width >= 20 ? 1.5 : 1;
+    const side = width >= 30 ? 2 : width >= 20 ? 1.5 : 1;
     const front = length >= 30 ? 5 : 4;
     let rear = length >= 30 ? 3 : 2;
 
@@ -31,12 +31,20 @@ function generateHouse(width, length, bedrooms) {
     const x1 = width - side;
     const y0 = front;
     const y1 = length - rear;
-    const hallLength = half(Math.min(12, Math.max(8, (y1 - y0) * 0.25)));
+
+    if (hallLength === undefined) {
+        for (let hall = half(Math.min(14, Math.max(10, (y1 - y0) * 0.32))); hall >= 8; hall -= 0.5) {
+            const house = generateHouse(width, length, bedrooms, hall);
+            if (house) return house;
+        }
+        return null;
+    }
+
     const backY = y0 + hallLength;
     const back = y1 - backY;
 
     const hasPassage = bedrooms >= 2;
-    const passageWidth = hasPassage ? 3 : 0;
+    const passageWidth = !hasPassage ? 0 : x1 - x0 >= 22 ? 3.5 : 3;
     const leftBeds = Math.min(bedrooms, 2);
     const rightBeds = bedrooms - leftBeds;
     const inner = x1 - x0 - passageWidth;
@@ -44,8 +52,15 @@ function generateHouse(width, length, bedrooms) {
     const rightX = x1 - rightWidth;
     const passageX = rightX - passageWidth;
 
-    const bathLength = Math.max(4, Math.min(6, half((back - 2) * 0.3)));
-    const rightBedLength = rightBeds ? half((back - 2 - bathLength - 6) / rightBeds) : 0;
+    let bathLength = Math.max(4, Math.min(8, half((back - 2) * 0.25)));
+    let kitchenTarget = Math.max(6, Math.min(12, half(back * 0.3)));
+
+    if (rightBeds && (back - 2 - bathLength - kitchenTarget) / rightBeds < 7) {
+        bathLength = Math.min(bathLength, 5);
+        kitchenTarget = 6;
+    }
+
+    const rightBedLength = rightBeds ? half((back - 2 - bathLength - kitchenTarget) / rightBeds) : 0;
     const kitchenLength = back - 2 - bathLength - rightBedLength * rightBeds;
     const leftBedLength = half(back / leftBeds);
 
@@ -56,7 +71,7 @@ function generateHouse(width, length, bedrooms) {
         rooms.push({ id: `bed${i + 1}`, name: `Bedroom ${i + 1}`, type: "bedroom", x: x0, y, width: passageX - x0, length: i === leftBeds - 1 ? y1 - y : leftBedLength });
     }
 
-    if (hasPassage) rooms.push({ id: "pass1", name: "Passage", type: "passage", x: passageX, y: backY, width: 3, length: back });
+    if (hasPassage) rooms.push({ id: "pass1", name: "Passage", type: "passage", x: passageX, y: backY, width: passageWidth, length: back });
 
     for (let i = 0; i < rightBeds; i++) {
         rooms.push({ id: `bed${i + 3}`, name: `Bedroom ${i + 3}`, type: "bedroom", x: rightX, y: backY + i * rightBedLength, width: rightWidth, length: rightBedLength });
@@ -124,7 +139,7 @@ function generateHouse(width, length, bedrooms) {
         rooms: rooms.map(room => ({ wet: false, locked: false, ...room })),
         fixtures: [{ id: "shaft1", type: "shaft", x: rightX, y: shaftY, width: 2, length: 2, locked: true }],
         doors,
-        wallOpenings: hasPassage ? [{ id: "hallPassageOpening", roomId: "hall", wall: "top", offset: passageX - x0, width: 3, height: 10 }] : [],
+        wallOpenings: hasPassage ? [{ id: "hallPassageOpening", roomId: "hall", wall: "top", offset: passageX - x0, width: passageWidth, height: 10 }] : [],
         windows
     };
 }
