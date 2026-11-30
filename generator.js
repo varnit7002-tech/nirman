@@ -39,7 +39,8 @@ function generateHouse(width, length, bedrooms) {
     const passageWidth = hasPassage ? 3 : 0;
     const leftBeds = Math.min(bedrooms, 2);
     const rightBeds = bedrooms - leftBeds;
-    const rightWidth = rightBeds ? half((x1 - x0 - passageWidth) / 2) : Math.max(5, half((x1 - x0 - passageWidth) * 0.4));
+    const inner = x1 - x0 - passageWidth;
+    const rightWidth = rightBeds ? half(inner / 2) : Math.max(inner - 6 >= 8.5 ? 6 : 5, half(inner * 0.4));
     const rightX = x1 - rightWidth;
     const passageX = rightX - passageWidth;
 
@@ -88,16 +89,35 @@ function generateHouse(width, length, bedrooms) {
         { id: "bath1Door", roomId: "bath1", wall: "left", offset: 1.5, width: 2.5, hinge: "start", isOpen: true, color: "#E67E22" }
     );
 
-    const windows = [{ id: "hallWindow", roomId: "hall", wall: "left", offset: 2.5, width: 4, height: 4, sillHeight: 3 }];
+    const windows = [{ id: "bathWindow", roomId: "bath1", wall: "right", offset: 1.5, width: 2, height: 3, sillHeight: 4 }];
+    const outerWalls = room => room.id === "hall"
+        ? ["left", "right", "bottom"]
+        : [room.x < passageX ? "left" : "right", ...(Math.abs(room.y + room.length - y1) < 0.01 ? ["top"] : [])];
 
-    for (const room of bedroomsList) {
-        windows.push({ id: `${room.id}Window`, roomId: room.id, wall: outerWall(room), offset: 2, width: 4, height: 4, sillHeight: 3 });
+    for (const room of rooms.filter(item => ["living", "bedroom", "kitchen"].includes(item.type))) {
+        const needed = room.width * room.length / 10;
+        let glass = 0;
+
+        for (const wall of outerWalls(room)) {
+            const wallLength = wall === "top" || wall === "bottom" ? room.width : room.length;
+            const doorsHere = doors.filter(door => door.roomId === room.id && door.wall === wall);
+
+            for (let offset = 1; glass < needed; ) {
+                const width = Math.min(8, Math.max(2, Math.ceil((needed - glass) / 4 * 2) / 2), wallLength - offset - 0.5);
+                if (width < 2) break;
+
+                if (doorsHere.some(door => offset < door.offset + door.width + 0.5 && door.offset < offset + width + 0.5)) {
+                    offset += 0.5;
+                    continue;
+                }
+
+                windows.push({ id: `${room.id}Window${windows.length}`, roomId: room.id, wall, offset, width, height: 4, sillHeight: 3 });
+                glass += width * 4;
+                offset += width + 1.5;
+            }
+        }
+
     }
-
-    windows.push(
-        { id: "kitchenWindow", roomId: "kitchen", wall: "right", offset: 1.5, width: 3, height: 4, sillHeight: 3 },
-        { id: "bathWindow", roomId: "bath1", wall: "right", offset: 1.5, width: 2, height: 3, sillHeight: 4 }
-    );
 
     return {
         plot: { width, length, unit: "ft", roadSide: "front", setbacks: { left: side, right: side, front, rear }, coveragePercent: 70 },

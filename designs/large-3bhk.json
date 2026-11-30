@@ -186,6 +186,15 @@
         "sillHeight": 3
       },
       {
+        "id": "hallWindow2",
+        "roomId": "hall",
+        "wall": "right",
+        "offset": 2.5,
+        "width": 4,
+        "height": 4,
+        "sillHeight": 3
+      },
+      {
         "id": "bed1Window",
         "roomId": "bed1",
         "wall": "left",

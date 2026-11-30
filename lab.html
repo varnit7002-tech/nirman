@@ -47,6 +47,31 @@
                 <button class="tool-button" id="deleteRoomButton">🗑 Delete</button>
             </div>
 
+            <div class="plan-tools">
+                <button class="tool-button" id="rulesButton">✅ Rules</button>
+                <span class="hint" id="costLabel"></span>
+            </div>
+
+            <div class="rules-panel" id="rulesPanel" hidden>
+                <div class="rules-panel-top">
+                    <strong>Rules check</strong>
+                    <button class="tool-button" id="closeRulesButton">✕</button>
+                </div>
+                <div id="rulesList"></div>
+                <div class="rules-settings">
+                    <label>Road side faces
+                        <select id="facingSelect">
+                            <option>North</option>
+                            <option>East</option>
+                            <option>South</option>
+                            <option>West</option>
+                        </select>
+                    </label>
+                    <label>Building rate ₹ per sq ft <input id="rateInput" type="number" min="500" step="100"></label>
+                </div>
+                <p class="hint">Sizes and light follow India's National Building Code 2016 (approximate). Your city's bylaws can be stricter, and the architect has the final word. Vastu tips are optional.</p>
+            </div>
+
             <p class="hint" id="toolHint">Drag a wall to resize rooms. Drag a door or window to move it. Click a room to select it.</p>
 
             <svg id="plan" viewBox="0 0 20 35" width="300"></svg>
@@ -88,6 +113,7 @@
     <script src="house.js"></script>
     <script src="history.js"></script>
     <script src="draw.js"></script>
+    <script src="rules.js"></script>
     <script src="edit.js"></script>
     <script src="chat.js"></script>
     <script>
