@@ -3,6 +3,7 @@
 // Keeps a simple list of every change made to the house, newest first:
 //   "Resized rooms · Ravi (Dreamer) · 3:42 pm · Bedroom 1: 9 × 9.5 → 8 × 9.5 ft"
 // The list is saved in the browser, so it survives a page reload.
+// Nirman reads it to answer "what changed?" in the chat.
 // ==========================================
 
 // Each house (project or design) has its own history.
@@ -52,7 +53,6 @@ function addHistoryEntry(action, changes = [], by = describeUser(user)) {
     designHistory = designHistory.slice(0, MAX_HISTORY_ENTRIES);
 
     saveHistory();
-    showHistory();
 }
 
 // "9 × 9.5" — a room's size in a short, readable form.
@@ -83,52 +83,4 @@ function describeRoomChanges(before) {
     }
 
     return changes;
-}
-
-function formatHistoryTime(isoTime) {
-    return new Date(isoTime).toLocaleString([], {
-        day: "numeric",
-        month: "short",
-        hour: "numeric",
-        minute: "2-digit"
-    });
-}
-
-// Draw the list into <ul id="historyList"> in lab.html.
-function showHistory() {
-    const list = document.getElementById("historyList");
-
-    if (!list) return;
-
-    list.replaceChildren();
-
-    if (designHistory.length === 0) {
-        const empty = document.createElement("li");
-        empty.textContent = "No changes yet. Drag a wall to start.";
-        empty.className = "history-empty";
-        list.appendChild(empty);
-        return;
-    }
-
-    for (const entry of designHistory) {
-        const item = document.createElement("li");
-
-        const title = document.createElement("strong");
-        title.textContent = entry.action;
-
-        const meta = document.createElement("span");
-        meta.className = "history-meta";
-        meta.textContent = ` · ${entry.by} · ${formatHistoryTime(entry.time)}`;
-
-        item.append(title, meta);
-
-        for (const change of entry.changes) {
-            const detail = document.createElement("div");
-            detail.className = "history-detail";
-            detail.textContent = change;
-            item.appendChild(detail);
-        }
-
-        list.appendChild(item);
-    }
 }
