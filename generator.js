@@ -1,0 +1,110 @@
+const MIN_SIZE = { living: 8, bedroom: 7, kitchen: 5, bathroom: 4, passage: 3 };
+
+const half = value => Math.round(value * 2) / 2;
+
+function makeCustomDesign(width, length, bedrooms) {
+    return {
+        id: `custom-${width}x${length}-${bedrooms}`,
+        name: "✨ Made for your plot",
+        plotWidth: width,
+        plotLength: length,
+        bedrooms,
+        about: "Designed by Nirman for this exact plot size and number of bedrooms"
+    };
+}
+
+function loadDesignHouse(design) {
+    if (design.file) return fetch(design.file).then(response => response.json()).then(data => data.house);
+    return Promise.resolve(generateHouse(design.plotWidth, design.plotLength, design.bedrooms));
+}
+
+function generateHouse(width, length, bedrooms) {
+    if (!(width >= 15 && length >= 25 && width <= 100 && length <= 150 && bedrooms >= 1 && bedrooms <= 4)) return null;
+
+    const side = width >= 20 ? 1.5 : 1;
+    const front = length >= 30 ? 5 : 4;
+    let rear = length >= 30 ? 3 : 2;
+
+    while ((width - 2 * side) * (length - front - rear) > 0.7 * width * length) rear += 0.5;
+
+    const x0 = side;
+    const x1 = width - side;
+    const y0 = front;
+    const y1 = length - rear;
+    const hallLength = half(Math.min(12, Math.max(8, (y1 - y0) * 0.25)));
+    const backY = y0 + hallLength;
+    const back = y1 - backY;
+
+    const hasPassage = bedrooms >= 2;
+    const passageWidth = hasPassage ? 3 : 0;
+    const leftBeds = Math.min(bedrooms, 2);
+    const rightBeds = bedrooms - leftBeds;
+    const rightWidth = rightBeds ? half((x1 - x0 - passageWidth) / 2) : Math.max(5, half((x1 - x0 - passageWidth) * 0.4));
+    const rightX = x1 - rightWidth;
+    const passageX = rightX - passageWidth;
+
+    const bathLength = Math.max(4, Math.min(6, half((back - 2) * 0.3)));
+    const rightBedLength = rightBeds ? half((back - 2 - bathLength - 6) / rightBeds) : 0;
+    const kitchenLength = back - 2 - bathLength - rightBedLength * rightBeds;
+    const leftBedLength = half(back / leftBeds);
+
+    const rooms = [{ id: "hall", name: "Hall", type: "living", x: x0, y: y0, width: x1 - x0, length: hallLength }];
+
+    for (let i = 0; i < leftBeds; i++) {
+        const y = backY + i * leftBedLength;
+        rooms.push({ id: `bed${i + 1}`, name: `Bedroom ${i + 1}`, type: "bedroom", x: x0, y, width: passageX - x0, length: i === leftBeds - 1 ? y1 - y : leftBedLength });
+    }
+
+    if (hasPassage) rooms.push({ id: "pass1", name: "Passage", type: "passage", x: passageX, y: backY, width: 3, length: back });
+
+    for (let i = 0; i < rightBeds; i++) {
+        rooms.push({ id: `bed${i + 3}`, name: `Bedroom ${i + 3}`, type: "bedroom", x: rightX, y: backY + i * rightBedLength, width: rightWidth, length: rightBedLength });
+    }
+
+    const kitchenY = backY + rightBeds * rightBedLength;
+    const shaftY = kitchenY + kitchenLength;
+
+    rooms.push(
+        { id: "kitchen", name: "Kitchen", type: "kitchen", x: rightX, y: kitchenY, width: rightWidth, length: kitchenLength, wet: true },
+        { id: "bath1", name: "Bathroom", type: "bathroom", x: rightX, y: shaftY + 2, width: rightWidth, length: y1 - shaftY - 2, wet: true, locked: true }
+    );
+
+    if (rooms.some(room => Math.min(room.width, room.length) < (MIN_SIZE[room.type] || 3))) return null;
+
+    const sideOfPassage = room => room.x < passageX ? "right" : "left";
+    const outerWall = room => room.x < passageX ? "left" : "right";
+    const bedroomsList = rooms.filter(room => room.type === "bedroom");
+
+    const doors = [{ id: "mainDoor", roomId: "hall", wall: "bottom", offset: half((x1 - x0) / 2 - 1.5), width: 3, hinge: "start", isOpen: false, color: "#D69E36" }];
+
+    for (const room of bedroomsList) {
+        doors.push(hasPassage
+            ? { id: `${room.id}Door`, roomId: room.id, wall: sideOfPassage(room), offset: 3, width: 3, hinge: "start", isOpen: true, color: "#2878D0" }
+            : { id: `${room.id}Door`, roomId: room.id, wall: "bottom", offset: 2, width: 3, hinge: "start", isOpen: true, color: "#2878D0" });
+    }
+
+    doors.push(
+        { id: "kitchenDoor", roomId: "kitchen", wall: hasPassage ? "left" : "bottom", offset: 1, width: hasPassage ? 3 : Math.min(3, rightWidth - 1), hinge: "start", isOpen: true, color: "#9B59B6" },
+        { id: "bath1Door", roomId: "bath1", wall: "left", offset: 1.5, width: 2.5, hinge: "start", isOpen: true, color: "#E67E22" }
+    );
+
+    const windows = [{ id: "hallWindow", roomId: "hall", wall: "left", offset: 2.5, width: 4, height: 4, sillHeight: 3 }];
+
+    for (const room of bedroomsList) {
+        windows.push({ id: `${room.id}Window`, roomId: room.id, wall: outerWall(room), offset: 2, width: 4, height: 4, sillHeight: 3 });
+    }
+
+    windows.push(
+        { id: "kitchenWindow", roomId: "kitchen", wall: "right", offset: 1.5, width: 3, height: 4, sillHeight: 3 },
+        { id: "bathWindow", roomId: "bath1", wall: "right", offset: 1.5, width: 2, height: 3, sillHeight: 4 }
+    );
+
+    return {
+        plot: { width, length, unit: "ft", roadSide: "front", setbacks: { left: side, right: side, front, rear }, coveragePercent: 70 },
+        rooms: rooms.map(room => ({ wet: false, locked: false, ...room })),
+        fixtures: [{ id: "shaft1", type: "shaft", x: rightX, y: shaftY, width: 2, length: 2, locked: true }],
+        doors,
+        wallOpenings: hasPassage ? [{ id: "hallPassageOpening", roomId: "hall", wall: "top", offset: passageX - x0, width: 3, height: 10 }] : [],
+        windows
+    };
+}

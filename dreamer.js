@@ -95,6 +95,13 @@ function suggestHouses() {
     const closest = (a, b) => Math.abs(a.bedrooms - wanted) - Math.abs(b.bedrooms - wanted);
     const fitting = DESIGNS.filter(design => design.plotWidth <= width && design.plotLength <= length).sort(closest);
 
+    if (generateHouse(width, length, wanted)) {
+        return showDesigns([makeCustomDesign(width, length, wanted), ...fitting],
+            `I designed a house for your exact ${width} × ${length} ft plot with ${wanted} bedroom(s): it is the first card.` +
+            (fitting.length ? " The others are ready-made houses that also fit." : "") +
+            " Open one to change it and walk inside.");
+    }
+
     if (fitting.length === 0) {
         return showDesigns([...DESIGNS].sort(closest),
             `None of my houses fit a ${width} × ${length} ft plot yet. Here are the closest ones; an architect can adjust them.`);
@@ -102,7 +109,8 @@ function suggestHouses() {
 
     showDesigns(fitting, fitting.some(design => design.bedrooms === wanted)
         ? `Here are houses for a ${width} × ${length} ft plot with ${wanted} bedroom(s). Open one to change it and walk inside.`
-        : `I have no house with exactly ${wanted} bedroom(s) for this plot. These are the closest ones.`);
+        : `I have no house with exactly ${wanted} bedroom(s) for this plot. These are the closest ones.`) +
+        ` This plot is too small for me to design ${wanted} bedroom(s) myself, so these are ready-made ones.`;
 }
 
 function showDesigns(designs, message) {

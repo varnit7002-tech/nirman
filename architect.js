@@ -42,6 +42,7 @@ function showCreateForm() {
     useTemplate("createFormTemplate");
 
     const designSelect = document.getElementById("designSelect");
+    designSelect.add(new Option("✨ Let Nirman design it from the plot size and bedrooms above", "generate"));
 
     for (const design of DESIGNS) {
         designSelect.add(new Option(`${design.name}: ${design.plotWidth} × ${design.plotLength} ft, ${design.bedrooms} bedroom(s)`, design.id));
@@ -53,6 +54,11 @@ function showCreateForm() {
 
         const form = Object.fromEntries(new FormData(event.target));
         const id = cloud.newId("projects");
+        const [width, length, bedrooms] = [form.plotWidth, form.plotLength, form.bedrooms].map(Number);
+
+        if (form.designId === "generate") {
+            form.designId = generateHouse(width, length, bedrooms) ? makeCustomDesign(width, length, bedrooms).id : "";
+        }
 
         cloud.saveDoc(`projects/${id}`, {
             ...form,

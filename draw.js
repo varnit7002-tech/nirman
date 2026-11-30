@@ -1,5 +1,4 @@
 const svg = document.getElementById("plan");
-const MIN_SIZE = { living: 8, bedroom: 7, kitchen: 5, bathroom: 4, passage: 3 };
 const SNAP = 0.5;
 const EPSILON = 0.001;
 const WALL_TOLERANCE = 0.6;
@@ -442,7 +441,7 @@ function loadHouse() {
             house = data.house;
             designHistory = data.history || [];
         } else if (!house) {
-            house = (await (await fetch(openHouse.design.file)).json()).house;
+            house = await loadDesignHouse(openHouse.design);
             saveHouse();
         } else {
             return;

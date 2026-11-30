@@ -6,7 +6,11 @@ const DESIGNS = [
 
 const cloudReady = new Promise(resolve => window.addEventListener("nirman:cloud-ready", resolve, { once: true }));
 
-const findDesign = id => DESIGNS.find(design => design.id === id) || null;
+function findDesign(id) {
+    const custom = /^custom-([\d.]+)x([\d.]+)-(\d)$/.exec(id || "");
+    if (custom) return makeCustomDesign(Number(custom[1]), Number(custom[2]), Number(custom[3]));
+    return DESIGNS.find(design => design.id === id) || null;
+}
 const homePageFor = user => user.role === "architect" ? "architect.html" : "dreamer.html";
 const newMessage = (from, name, text) => ({ from, name, text, time: new Date().toISOString() });
 
@@ -156,9 +160,7 @@ function makeDesignCard(design, buttonLabel, onClick) {
     );
     card.appendChild(details);
 
-    fetch(design.file)
-        .then(response => response.json())
-        .then(data => card.prepend(drawMiniPlan(data.house)));
+    loadDesignHouse(design).then(house => house && card.prepend(drawMiniPlan(house)));
 
     return card;
 }
