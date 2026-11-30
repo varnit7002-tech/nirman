@@ -6,7 +6,7 @@ import { planFurniture, furnitureBoxes } from "./furniture.js";
 const WALL_HEIGHT = 10;
 const WALL_THICKNESS = 0.2;
 const DOOR_HEIGHT = 7;
-const EYE_HEIGHT = 5.3;
+const EYE_HEIGHT = 5.5;
 const PLAYER_RADIUS = 0.3;
 const WALK_SPEED = 3.5;
 const EPSILON = 0.001;
@@ -31,19 +31,19 @@ const show = { furniture: true, roof: false, labels: true };
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#cfe8ff");
 
-const camera = new THREE.PerspectiveCamera(70, container.clientWidth / container.clientHeight, 0.1, 1000);
+const camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 1000);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(container.clientWidth, container.clientHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 container.appendChild(renderer.domElement);
 
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.set(40, 70, 30);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8fbf6a, 1.4), sun, sun.target);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c4, 1.3), new THREE.AmbientLight(0xffffff, 0.5), sun, sun.target);
 
 const grass = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: "#8fbf6a", roughness: 1 }));
 grass.rotation.x = -Math.PI / 2;
@@ -59,6 +59,8 @@ const houseGroup = new THREE.Group();
 const labelGroup = new THREE.Group();
 scene.add(houseGroup, labelGroup);
 let lastSelected = null;
+let ceilings = [];
+let person = null;
 
 const material = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
 
@@ -151,8 +153,25 @@ let lastTime = performance.now();
 let touchWalking = false;
 let look = null;
 
+function fitCamera() {
+    if (!container.clientWidth || !container.clientHeight) return;
+
+    camera.aspect = container.clientWidth / container.clientHeight;
+    const insideFov = 2 * Math.atan(Math.tan(Math.PI / 4) / camera.aspect) * 180 / Math.PI;
+    camera.fov = walking ? Math.max(60, Math.min(100, insideFov)) : 50;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+}
+
+function showCeilings() {
+    ceilings.forEach(mesh => mesh.visible = walking || show.roof);
+    if (person) person.visible = !walking;
+}
+
 function setWalking(on) {
     walking = on;
+    fitCamera();
+    showCeilings();
     touchWalking = on && isTouchScreen;
     touchPad.hidden = !touchWalking;
     labelGroup.visible = show.labels && !on;
@@ -474,6 +493,7 @@ function update3DHouse(house, selectedRoomId = null) {
     houseGroup.clear();
     labelGroup.clear();
     collisionMeshes = [];
+    ceilings = [];
     lastSelected = selectedRoomId;
 
     houseGroup.scale.set(1, 1, -1);
@@ -489,10 +509,32 @@ function update3DHouse(house, selectedRoomId = null) {
         label.position.set(room.x + room.width / 2, WALL_HEIGHT + 2, length - room.y - room.length / 2);
         labelGroup.add(label);
 
-        if (show.roof) addBox(room.width + 0.2, 0.4, room.length + 0.2, material("#d6d3d1"), room.x + room.width / 2, WALL_HEIGHT + 0.2, room.y + room.length / 2);
+        const ceiling = addBox(room.width + 0.2, 0.4, room.length + 0.2, material("#f1efe9"), room.x + room.width / 2, WALL_HEIGHT + 0.2, room.y + room.length / 2);
+        ceiling.castShadow = false;
+        ceilings.push(ceiling);
     }
 
     labelGroup.visible = show.labels && !walking;
+
+    const mainDoor = (house.doors || []).find(door => door.id === "mainDoor");
+    const doorRoom = mainDoor && house.rooms.find(room => room.id === mainDoor.roomId);
+    const personX = doorRoom ? doorRoom.x + mainDoor.offset + mainDoor.width + 2 : width / 2;
+    const personY = house.plot.setbacks.front / 2;
+
+    person = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.7, 3.6, 4, 12), material("#2563eb"));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), material("#e0ac69"));
+    body.position.y = 2.5;
+    head.position.y = 5.5;
+    body.castShadow = head.castShadow = true;
+    person.add(body, head);
+    person.position.set(personX, 0, personY);
+    houseGroup.add(person);
+
+    const personLabel = makeLabel("6 ft person");
+    personLabel.scale.multiplyScalar(0.6);
+    personLabel.position.set(personX, 7.3, length - personY);
+    labelGroup.add(personLabel);
 
     if (show.furniture) {
         for (const item of planFurniture(house)) {
@@ -531,6 +573,8 @@ function update3DHouse(house, selectedRoomId = null) {
     Object.assign(sun.shadow.camera, { left: -width, right: width, top: length, bottom: -length, near: 1, far: 200 });
     sun.shadow.camera.updateProjectionMatrix();
 
+    showCeilings();
+
     if (!cameraReady) {
         camera.position.set(width * 1.25, length * 0.8, length * 1.25);
         controls.target.set(width / 2, 0, length / 2);
@@ -540,12 +584,19 @@ function update3DHouse(house, selectedRoomId = null) {
 
 window.update3DHouse = update3DHouse;
 
-window.addEventListener("resize", () => {
-    if (!container.clientWidth || !container.clientHeight) return;
+window.addEventListener("resize", fitCamera);
 
-    camera.aspect = container.clientWidth / container.clientHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(container.clientWidth, container.clientHeight);
+const fullScreenButton = document.getElementById("fullScreenToggle");
+
+function setFullScreen(on) {
+    document.body.classList.toggle("full-3d", on);
+    fullScreenButton.textContent = on ? "✕ Exit full screen" : "⛶ Full screen";
+    fitCamera();
+}
+
+fullScreenButton.addEventListener("click", () => setFullScreen(!document.body.classList.contains("full-3d")));
+window.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !walker.isLocked) setFullScreen(false);
 });
 
 function animate() {
