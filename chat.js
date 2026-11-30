@@ -240,7 +240,10 @@ function showNoPlan() {
 
     noPlanText.textContent = "Pick a starting plan for this project:";
 
-    for (const design of DESIGNS) {
+    const custom = makeCustomDesign(Number(project.plotWidth), Number(project.plotLength), Number(project.bedrooms));
+    const choices = generateHouse(custom.plotWidth, custom.plotLength, custom.bedrooms) ? [custom, ...DESIGNS] : DESIGNS;
+
+    for (const design of choices) {
         document.getElementById("planChoices").appendChild(makeDesignCard(design, "Use this plan", async () => {
             await Promise.all([
                 cloud.saveDoc(`projects/${project.id}`, { designId: design.id }),
