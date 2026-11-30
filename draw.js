@@ -223,6 +223,7 @@ function startResize(event, room) {
 
     if (dragging) {
         event.preventDefault();
+        dragging.before = JSON.stringify(house);
         dragging.startX = point.x;
         dragging.startY = point.y;
         svg.setPointerCapture(event.pointerId);
@@ -250,7 +251,11 @@ function finishEditing() {
     if (!dragging) return;
 
     const changes = describeRoomChanges(dragging.originals);
-    if (changes.length > 0) addHistoryEntry("Resized rooms", changes);
+
+    if (changes.length > 0) {
+        pushUndo(dragging.before);
+        addHistoryEntry("Resized rooms", changes);
+    }
 
     dragging = null;
     saveHouse();
@@ -300,16 +305,15 @@ function drawDoor(door) {
         ? [hingeX + p.inwardX * p.width * swing, hingeY + p.inwardY * p.width * swing]
         : hingeAtEnd ? [p.x1, p.y1] : [p.x2, p.y2];
 
-    const line = drawLine(hingeX, hingeY, endX, endY, door.color || "#D69E36", 0.3, { "stroke-linecap": "round" });
-    line.style.pointerEvents = "stroke";
-    line.style.cursor = "pointer";
+    drawLine(hingeX, hingeY, endX, endY, door.color || "#D69E36", 0.3, { "stroke-linecap": "round" });
+    drawHandle(hingeX, hingeY, endX, endY, door, "doors");
+}
 
-    line.addEventListener("pointerdown", event => event.stopPropagation());
-    line.addEventListener("click", () => {
-        door.isOpen = !door.isOpen;
-        addHistoryEntry(door.isOpen ? "Opened a door" : "Closed a door", [`${p.room.name} door`]);
-        render();
-    });
+function drawHandle(x1, y1, x2, y2, item, list) {
+    const handle = drawLine(x1, y1, x2, y2, "transparent", 0.8);
+    handle.style.pointerEvents = "stroke";
+    handle.style.cursor = "pointer";
+    handle.addEventListener("pointerdown", event => startItemDrag(event, item, list));
 }
 
 function drawWindow(windowData) {
@@ -321,6 +325,7 @@ function drawWindow(windowData) {
 
     drawLine(p.x1, p.y1, p.x2, p.y2, "#2878D0", 0.25);
     drawLine(p.x1 + shiftX, p.y1 + shiftY, p.x2 + shiftX, p.y2 + shiftY, "#2878D0", 0.25);
+    drawHandle(p.x1, p.y1, p.x2, p.y2, windowData, "windows");
 }
 
 function drawWallOpening(opening) {
@@ -396,7 +401,7 @@ function render() {
         const rect = drawRect(room.x, top, room.width, room.length, fill);
 
         rect.style.cursor = "crosshair";
-        rect.addEventListener("pointerdown", event => startResize(event, room));
+        rect.addEventListener("pointerdown", event => tool === "select" ? startResize(event, room) : useToolOnRoom(event, room));
 
         const centerX = room.x + room.width / 2;
         const centerY = top + room.length / 2;
@@ -416,15 +421,16 @@ function render() {
     (house.wallOpenings || []).forEach(drawWallOpening);
     (house.windows || []).forEach(drawWindow);
 
+    updateEditTools();
     if (window.update3DHouse) window.update3DHouse(house, selectionID);
 
     scheduleSave();
 }
 
 svg.style.touchAction = "none";
-svg.addEventListener("pointermove", resizeRooms);
-svg.addEventListener("pointerup", finishEditing);
-svg.addEventListener("pointercancel", finishEditing);
+svg.addEventListener("pointermove", event => itemDrag ? moveItem(event) : resizeRooms(event));
+svg.addEventListener("pointerup", () => finishItemDrag() || finishEditing());
+svg.addEventListener("pointercancel", () => finishItemDrag() || finishEditing());
 
 window.addEventListener("nirman:3d-select", event => {
     if (event.detail?.type !== "room" || !house) return;

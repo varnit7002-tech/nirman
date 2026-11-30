@@ -29,6 +29,25 @@
 
         <div id="twoDPanel">
             <h2>2D Floor Plan</h2>
+
+            <div class="plan-tools">
+                <button class="tool-button" id="undoButton" disabled>↶ Undo</button>
+                <button class="tool-button active" data-tool="select">✋ Move</button>
+                <button class="tool-button" data-tool="door">＋ Door</button>
+                <button class="tool-button" data-tool="window">＋ Window</button>
+                <button class="tool-button" data-tool="remove">🗑 Remove</button>
+            </div>
+
+            <div class="plan-tools" id="roomTools">
+                <strong id="roomToolsName"></strong>
+                <button class="tool-button" id="splitButton">✂ Split</button>
+                <select class="tool-button" id="mergeSelect"></select>
+                <button class="tool-button" id="renameButton">✎ Rename</button>
+                <button class="tool-button" id="deleteRoomButton">Delete room</button>
+            </div>
+
+            <p class="hint" id="toolHint">Drag a wall to resize rooms. Drag a door or window to move it. Click a room to select it.</p>
+
             <svg id="plan" viewBox="0 0 20 35" width="300"></svg>
         </div>
 
@@ -68,6 +87,7 @@
     <script src="house.js"></script>
     <script src="history.js"></script>
     <script src="draw.js"></script>
+    <script src="edit.js"></script>
     <script src="chat.js"></script>
     <script>
         requireUser().then(async loggedIn => {
