@@ -6,6 +6,27 @@ const DESIGNS = [
 
 const cloudReady = new Promise(resolve => window.addEventListener("nirman:cloud-ready", resolve, { once: true }));
 
+const LEVEL_FIELDS = ["rooms", "doors", "windows", "wallOpenings", "areas", "fixtures"];
+let activeLevel = 0;
+
+function prepareHouse(house) {
+    if (!house.levels) {
+        house.levels = [{ name: "Ground floor", ...Object.fromEntries(LEVEL_FIELDS.map(field => [field, house[field] || []])) }];
+    }
+
+    for (const field of LEVEL_FIELDS) {
+        delete house[field];
+        Object.defineProperty(house, field, {
+            get: () => house.levels[Math.min(activeLevel, house.levels.length - 1)][field] ||= [],
+            set: value => house.levels[Math.min(activeLevel, house.levels.length - 1)][field] = value,
+            enumerable: false,
+            configurable: true
+        });
+    }
+
+    return house;
+}
+
 function findDesign(id) {
     const custom = /^custom-([\d.]+)x([\d.]+)-(\d)$/.exec(id || "");
     if (custom) return makeCustomDesign(Number(custom[1]), Number(custom[2]), Number(custom[3]));
@@ -231,7 +252,8 @@ function showMessages(list, messages, myRole) {
     list.scrollTop = list.scrollHeight;
 }
 
-function drawMiniPlan(house) {
+function drawMiniPlan(design) {
+    const house = { plot: design.plot, rooms: (design.levels ? design.levels[0] : design).rooms };
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("viewBox", `0 0 ${house.plot.width} ${house.plot.length}`);

@@ -428,3 +428,8 @@ body {
     transform: translateX(-50%);
     pointer-events: none;
 }
+
+.floor-tabs .tool-button.active {
+    border-color: #0f766e;
+    background: #0f766e;
+}

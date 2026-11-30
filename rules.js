@@ -85,6 +85,7 @@ function roomsBehind(item) {
 function accessResults() {
     const ways = [...(house.doors || []), ...(house.wallOpenings || [])];
     const reached = new Set(ways.filter(item => roomsBehind(item).length === 0).map(item => item.roomId));
+    if (activeLevel > 0) house.rooms.filter(room => room.type === "stairs").forEach(room => reached.add(room.id));
     let grew = true;
 
     while (grew) {
@@ -103,8 +104,8 @@ function accessResults() {
     const closedIn = house.rooms.filter(room => !reached.has(room.id));
 
     return closedIn.length
-        ? closedIn.map(room => ({ ok: false, text: `${room.name} can't be reached from the main door: add a door` }))
-        : [{ ok: true, text: "Every room can be reached from the main door" }];
+        ? closedIn.map(room => ({ ok: false, text: `${room.name} can't be reached from the ${activeLevel > 0 ? "stairs" : "main door"}: add a door` }))
+        : [{ ok: true, text: `Every room can be reached from the ${activeLevel > 0 ? "stairs" : "main door"}` }];
 }
 
 function plumbingResults() {
@@ -152,29 +153,36 @@ function vastuResults() {
     return results;
 }
 
+function builtUpArea() {
+    return house.levels.reduce((total, level) => total + getTotalRoomArea(level), 0);
+}
+
 function costResult() {
     const rate = house.plot.costRate || 2000;
-    const builtUp = getTotalRoomArea(house) * 1.1;
+    const builtUp = builtUpArea() * 1.1;
     return { ok: true, info: true, text: `About ${rupeesInLakh(builtUp * rate)} to build (${formatNumber(Math.round(builtUp))} sq ft including walls, at ₹${rate} per sq ft)` };
 }
 
 function getRuleGroups() {
     const plot = house.plot;
-    const roomArea = getTotalRoomArea(house);
+    const roomArea = getTotalRoomArea(house.levels[0]);
     const coverageLimit = getCoverageLimit(house);
+    const floors = house.levels.length;
 
     return [
         ["Plot", [
             { ok: true, text: `Plot ${plot.width} × ${plot.length} ft = ${formatNumber(plot.width * plot.length)} sq ft, buildable ${formatNumber(getPlayableArea(house))} sq ft inside the setbacks` },
-            { ok: roomArea <= coverageLimit + EPSILON, text: `Room area ${formatNumber(roomArea)} sq ft of ${formatNumber(coverageLimit)} sq ft allowed (${plot.coveragePercent}% ground coverage)` }
+            { ok: roomArea <= coverageLimit + EPSILON, text: `Ground floor ${formatNumber(roomArea)} sq ft of ${formatNumber(coverageLimit)} sq ft allowed (${plot.coveragePercent}% ground coverage)` },
+            ...(floors > 1 ? [{ ok: true, text: `${floors} floors, ${formatNumber(builtUpArea())} sq ft built in total` }] : [])
         ]],
+        [`Checking the ${house.levels[activeLevel].name}`, []],
         ["Room sizes (NBC 2016)", sizeResults()],
         ["Light and air", lightResults()],
         ["Getting around", accessResults()],
         ["Plumbing", plumbingResults()],
         ["Vastu tips (optional)", vastuResults()],
         ["Cost", [costResult()]]
-    ].filter(([, results]) => results.length > 0);
+    ].filter(([group, results]) => results.length > 0 || group.startsWith("Checking"));
 }
 
 function getRulesResults() {
