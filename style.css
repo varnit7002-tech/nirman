@@ -144,7 +144,23 @@ body {
     font-size: 14px;
 }
 
+#roomTools {
+    flex-wrap: nowrap;
+}
+
+#roomTools select {
+    width: 120px;
+}
+
+#roomTools strong {
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .tool-button {
+    white-space: nowrap;
     padding: 6px 10px;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -173,6 +189,20 @@ body {
 #plan[data-tool="door"] rect,
 #plan[data-tool="window"] rect {
     cursor: copy !important;
+}
+
+#plan .area {
+    pointer-events: none;
+}
+
+#plan[data-tool="remove"] .area {
+    pointer-events: all;
+    cursor: not-allowed;
+}
+
+#plan[data-tool="cut"] rect,
+#plan[data-tool="area"] rect {
+    cursor: crosshair !important;
 }
 
 #plan[data-tool="remove"] line {

@@ -33,6 +33,8 @@
             <div class="plan-tools">
                 <button class="tool-button" id="undoButton" disabled>↶ Undo</button>
                 <button class="tool-button active" data-tool="select">✋ Move</button>
+                <button class="tool-button" data-tool="cut">✂ Cut</button>
+                <button class="tool-button" data-tool="area">▭ Area</button>
                 <button class="tool-button" data-tool="door">＋ Door</button>
                 <button class="tool-button" data-tool="window">＋ Window</button>
                 <button class="tool-button" data-tool="remove">🗑 Remove</button>
@@ -40,10 +42,9 @@
 
             <div class="plan-tools" id="roomTools">
                 <strong id="roomToolsName"></strong>
-                <button class="tool-button" id="splitButton">✂ Split</button>
                 <select class="tool-button" id="mergeSelect"></select>
                 <button class="tool-button" id="renameButton">✎ Rename</button>
-                <button class="tool-button" id="deleteRoomButton">Delete room</button>
+                <button class="tool-button" id="deleteRoomButton">🗑 Delete</button>
             </div>
 
             <p class="hint" id="toolHint">Drag a wall to resize rooms. Drag a door or window to move it. Click a room to select it.</p>

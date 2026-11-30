@@ -5,17 +5,26 @@ const NEW_ITEM = {
 };
 const TOOL_HINTS = {
     select: "Drag a wall to resize rooms. Drag a door or window to move it. Click a room to select it.",
+    cut: "Draw a line across a room where the new wall should go.",
+    area: "Drag a box inside a room to mark an area, like a pooja ghar or a wardrobe.",
     door: "Click on the wall of a room where the new door should go.",
     window: "Click on the wall of a room where the new window should go.",
-    remove: "Click on a door or window to remove it."
+    remove: "Click on a door, window or marked area to remove it."
 };
+const TYPE_WORDS = [
+    [/bed|guest/, "bedroom"], [/kitchen/, "kitchen"], [/bath|toilet|wash|wc/, "bathroom"], [/passage|corridor/, "passage"],
+    [/hall|living|drawing/, "living"], [/pooja|puja|mandir|prayer/, "pooja"], [/store|wardrobe|dress|closet/, "store"], [/study|office/, "study"]
+];
 
 let tool = "select";
 let undoStack = [];
 let itemDrag = null;
+let toolDrag = null;
 
 const wallLength = (room, wall) => wall === "top" || wall === "bottom" ? room.width : room.length;
 const findRoom = id => house.rooms.find(room => room.id === id);
+const typeFromName = name => (TYPE_WORDS.find(([words]) => words.test(name.toLowerCase())) || [null, "other"])[1];
+const titleCase = text => text.trim().replace(/^\w/, letter => letter.toUpperCase());
 const allItems = () => ITEM_LISTS.flatMap(list => (house[list] || []).map(item => ({ item, list })));
 
 function pushUndo(snapshot) {
@@ -89,40 +98,84 @@ function lockedMessage(room) {
     return `🔒 ${room.name} is locked by the architect, so I can't change it.`;
 }
 
-function splitRoom(room, by) {
+function cutRoom(room, axis, at, name, by) {
     if (room.locked) return lockedMessage(room);
 
-    const alongX = room.width >= room.length;
-    const size = alongX ? "width" : "length";
-    const position = alongX ? "x" : "y";
-    const firstPart = snap(room[size] / 2);
-    const min = getMinSize(room);
+    const size = axis === "x" ? "width" : "length";
+    const firstPart = snap(at) - room[axis];
+    const secondPart = room[size] - firstPart;
+    const newFirst = firstPart < secondPart;
+    const newSize = newFirst ? firstPart : secondPart;
+    const keptSize = room[size] - newSize;
+    const newName = titleCase(name || "New room");
+    const newType = typeFromName(newName);
 
-    if (firstPart < min || room[size] - firstPart < min) {
-        return `${room.name} is too small to split: both parts must be at least ${min} ft.`;
-    }
+    if (newSize < (MIN_SIZE[newType] || 3)) return `The new part would be only ${formatNumber(newSize)} ft: it must be at least ${MIN_SIZE[newType] || 3} ft for a ${newType === "other" ? "room" : newType}.`;
+    if (keptSize < getMinSize(room)) return `${room.name} would be only ${formatNumber(keptSize)} ft: a ${room.type} must be at least ${getMinSize(room)} ft.`;
 
     rememberForUndo();
     house.doors = house.doors || [];
     const saved = rememberItems([room.id]);
-    const part = {
-        ...room,
-        id: `room${Date.now()}`,
-        name: `New ${room.type === "living" ? "room" : room.type}`,
-        [position]: room[position] + firstPart,
-        [size]: room[size] - firstPart
-    };
+    const part = { ...room, id: `room${Date.now()}`, name: newName, type: newType, wet: ["kitchen", "bathroom"].includes(newType), locked: false, [size]: newSize };
 
-    room[size] = firstPart;
+    if (newFirst) room[axis] += newSize;
+    else part[axis] = room[axis] + keptSize;
+
+    room[size] = keptSize;
     house.rooms.push(part);
     moveItemsTo(saved, [room, part]);
+    moveAreasTo([room, part]);
 
-    const doorWall = alongX ? "left" : "bottom";
+    const doorWall = axis === "x" ? (newFirst ? "right" : "left") : (newFirst ? "top" : "bottom");
     house.doors.push({ id: `door${Date.now()}`, roomId: part.id, wall: doorWall, offset: 1, ...NEW_ITEM.door, width: Math.min(3, wallLength(part, doorWall) - 1) });
 
     selectionID = part.id;
-    finishChange("Split a room", [`${room.name} → ${room.name} + ${part.name}`], by);
-    return `Done! I split ${room.name} into two rooms with a door between them. The new one is called "${part.name}": you can rename it.`;
+    finishChange("Cut a room", [`${room.name} → ${room.name} + ${part.name} (${describeSize(part.width, part.length)} ft)`], by);
+    return `Done! I cut ${room.name} and made ${part.name} (${describeSize(part.width, part.length)} ft) with a door into it.`;
+}
+
+function splitRoom(room, by) {
+    const axis = room.width >= room.length ? "x" : "y";
+    const size = axis === "x" ? "width" : "length";
+    return cutRoom(room, axis, room[axis] + room[size] / 2, "New room", by);
+}
+
+function moveAreasTo(rooms) {
+    for (const area of house.areas || []) {
+        const centerX = area.x + area.width / 2;
+        const centerY = area.y + area.length / 2;
+        const room = rooms.find(item => centerX >= item.x && centerX <= item.x + item.width && centerY >= item.y && centerY <= item.y + item.length);
+        if (room) area.roomId = room.id;
+    }
+}
+
+function addArea(room, rect, name, by) {
+    const x = Math.max(room.x, snap(rect.x));
+    const y = Math.max(room.y, snap(rect.y));
+    const width = Math.min(room.x + room.width, snap(rect.x + rect.width)) - x;
+    const length = Math.min(room.y + room.length, snap(rect.y + rect.length)) - y;
+
+    if (width < 2 || length < 2) return "An area must be at least 2 × 2 ft.";
+
+    rememberForUndo();
+    house.areas = house.areas || [];
+    house.areas.push({ id: `area${Date.now()}`, roomId: room.id, name: titleCase(name || "Area"), x, y, width, length });
+
+    finishChange("Marked an area", [`${titleCase(name || "Area")} in ${room.name} (${describeSize(width, length)} ft)`], by);
+    return `Done! I marked a ${titleCase(name || "area")} (${describeSize(width, length)} ft) in ${room.name}.`;
+}
+
+function addAreaSomewhere(room, name, by) {
+    const width = Math.min(4, room.width);
+    const length = Math.min(4, room.length);
+    return addArea(room, { x: room.x + room.width - width, y: room.y + room.length - length, width, length }, name, by);
+}
+
+function removeArea(area, by) {
+    rememberForUndo();
+    house.areas = house.areas.filter(item => item !== area);
+    finishChange("Removed an area", [area.name], by);
+    return `Done! I removed ${area.name}.`;
 }
 
 function mergeableNeighbours(room) {
@@ -156,6 +209,7 @@ function mergeRooms(room, other, by) {
 
     house.rooms = house.rooms.filter(item => item !== other);
     moveItemsTo(saved, [room]);
+    moveAreasTo([room]);
 
     selectionID = room.id;
     finishChange("Merged rooms", [`${room.name} + ${other.name}`], by);
@@ -167,7 +221,7 @@ function deleteRoom(room, by) {
 
     rememberForUndo();
     house.rooms = house.rooms.filter(item => item !== room);
-    ITEM_LISTS.forEach(list => house[list] = (house[list] || []).filter(item => item.roomId !== room.id));
+    [...ITEM_LISTS, "areas"].forEach(list => house[list] = (house[list] || []).filter(item => item.roomId !== room.id));
 
     selectionID = null;
     finishChange("Deleted a room", [room.name], by);
@@ -179,7 +233,10 @@ function renameRoom(room, name, by) {
 
     rememberForUndo();
     const oldName = room.name;
-    room.name = name.trim();
+    const type = typeFromName(name);
+
+    room.name = titleCase(name);
+    if (type !== "other") Object.assign(room, { type, wet: ["kitchen", "bathroom"].includes(type) });
 
     finishChange("Renamed a room", [`${oldName} → ${room.name}`], by);
     return `Done! ${oldName} is now called ${room.name}.`;
@@ -239,7 +296,16 @@ function useToolOnRoom(event, room) {
     const point = getSVGPoint(event);
     const wall = getWallAtPoint(room, point);
 
-    if (tool === "remove") return showToast("Click on a door or window to remove it.");
+    if (tool === "remove") return showToast("Click on a door, window or marked area to remove it.");
+
+    if (tool === "cut" || tool === "area") {
+        if (room.locked && tool === "cut") return showToast(lockedMessage(room));
+        event.preventDefault();
+        toolDrag = { room, startX: point.x, startY: point.y, preview: null };
+        svg.setPointerCapture(event.pointerId);
+        return;
+    }
+
     if (!wall) return showToast(`Click on a wall (the edge) of ${room.name}, not the middle.`);
 
     const alongX = wall === "top" || wall === "bottom";
@@ -247,6 +313,64 @@ function useToolOnRoom(event, room) {
     const message = addItem(tool, room, wall, along - NEW_ITEM[tool].width / 2);
 
     if (!message.startsWith("Done")) showToast(message);
+}
+
+function getToolShape(point) {
+    const { room, startX, startY } = toolDrag;
+    const top = svgTop(room);
+    const clampX = x => Math.max(room.x, Math.min(room.x + room.width, x));
+    const clampY = y => Math.max(top, Math.min(top + room.length, y));
+
+    if (tool === "area") {
+        const [x1, x2] = [clampX(startX), clampX(point.x)].sort((a, b) => a - b);
+        const [y1, y2] = [clampY(startY), clampY(point.y)].sort((a, b) => a - b);
+        return { x: snap(x1), y: snap(y1), width: snap(x2) - snap(x1), height: snap(y2) - snap(y1) };
+    }
+
+    const across = Math.abs(point.x - startX) >= Math.abs(point.y - startY);
+    return across
+        ? { axis: "y", svgAt: snap(clampY(startY)), x1: room.x, y1: snap(clampY(startY)), x2: room.x + room.width, y2: snap(clampY(startY)) }
+        : { axis: "x", svgAt: snap(clampX(startX)), x1: snap(clampX(startX)), y1: top, x2: snap(clampX(startX)), y2: top + room.length };
+}
+
+function updateToolDrag(event) {
+    const shape = getToolShape(getSVGPoint(event));
+    toolDrag.preview?.remove();
+
+    toolDrag.preview = tool === "area"
+        ? svgElement("rect", { ...shape, fill: "rgba(168, 85, 247, 0.2)", stroke: "#a855f7", "stroke-width": 0.12, "stroke-dasharray": "0.3 0.2" })
+        : drawLine(shape.x1, shape.y1, shape.x2, shape.y2, "#dc2626", 0.15, { "stroke-dasharray": "0.4 0.25" });
+}
+
+function finishToolDrag(event) {
+    if (!toolDrag) return false;
+
+    const point = getSVGPoint(event);
+    const { room, startX, startY, preview } = toolDrag;
+    const shape = getToolShape(point);
+    toolDrag = null;
+    preview?.remove();
+
+    if (Math.hypot(point.x - startX, point.y - startY) < 1) {
+        showToast(tool === "cut" ? "Drag a line across the room to cut it." : "Drag a box inside the room to mark an area.");
+        return true;
+    }
+
+    let message;
+
+    if (tool === "cut") {
+        const at = shape.axis === "x" ? shape.svgAt : house.plot.length - shape.svgAt;
+        const name = prompt("Name the new part (for example: Study, Store, Pooja ghar, Bedroom 3):", "New room");
+        if (name === null) return true;
+        message = cutRoom(room, shape.axis, at, name);
+    } else {
+        const name = prompt("Name this area (for example: Pooja ghar, Wardrobe, Study corner):", "Pooja ghar");
+        if (name === null) return true;
+        message = addArea(room, { x: shape.x, y: house.plot.length - shape.y - shape.height, width: shape.width, length: shape.height }, name);
+    }
+
+    if (!message.startsWith("Done")) showToast(message);
+    return true;
 }
 
 function startItemDrag(event, item, list) {
@@ -312,7 +436,7 @@ function updateEditTools() {
     mergeSelect.replaceChildren(new Option("⧉ Merge with…", ""), ...(room ? mergeableNeighbours(room) : []).map(other => new Option(other.name, other.id)));
     document.getElementById("roomToolsName").textContent = !room ? "Select a room:" : room.locked ? `🔒 ${room.name}` : room.name;
     document.getElementById("renameButton").disabled = !room;
-    ["splitButton", "deleteRoomButton", "mergeSelect"].forEach(id => document.getElementById(id).disabled = !room || room.locked);
+    ["deleteRoomButton", "mergeSelect"].forEach(id => document.getElementById(id).disabled = !room || room.locked);
 }
 
 function runRoomTool(action) {
@@ -326,7 +450,6 @@ function runRoomTool(action) {
 document.querySelectorAll("[data-tool]").forEach(button => button.addEventListener("click", () => setTool(button.dataset.tool)));
 
 document.getElementById("undoButton").addEventListener("click", undo);
-document.getElementById("splitButton").addEventListener("click", () => runRoomTool(room => splitRoom(room)));
 document.getElementById("renameButton").addEventListener("click", () => runRoomTool(room => renameRoom(room, prompt("New name for this room:", room.name))));
 
 document.getElementById("deleteRoomButton").addEventListener("click", () => runRoomTool(room =>

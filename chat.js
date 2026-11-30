@@ -5,6 +5,7 @@ const NIRMAN_HELP = "I can:\n" +
     "• open or close a door: \"close the main door\"\n" +
     "• change rooms: \"split bedroom 1\", \"merge the passage with bedroom 2\", \"delete the passage\", \"rename bedroom 2 to study\"\n" +
     "• add doors and windows: \"add a window to the kitchen\"\n" +
+    "• mark small areas: \"add a pooja ghar in the hall\"\n" +
     "• check the rules: \"check the rules\"\n" +
     "• tell you what changed: \"what changed?\", or take it back: \"undo\"";
 
@@ -84,6 +85,8 @@ Rooms:
 ${rooms.join("\n")}
 Doors:
 ${doors.join("\n")}
+Marked areas:
+${(house.areas || []).map(area => `- ${area.name} in ${roomName(area.roomId)}`).join("\n") || "none"}
 Rules check now:
 ${rulesText()}
 Recent changes:
@@ -102,6 +105,8 @@ Possible actions:
 {"type": "delete", "roomId": "<id>"}
 {"type": "rename", "roomId": "<id>", "name": "<new name>"}
 {"type": "addDoor", "roomId": "<id>"} or {"type": "addWindow", "roomId": "<id>"}
+{"type": "addArea", "roomId": "<id>", "name": "<area name>"} to mark a small area inside a room, like a pooja ghar or wardrobe
+{"type": "removeArea", "name": "<area name>"}
 {"type": "undo"} to take back the last change
 {"type": "rules"} to show the rules check
 {"type": "history"} to show the recent changes
@@ -127,6 +132,8 @@ function runAIPlan(plan) {
         if (action.type === "rename" && room) return renameRoom(room, action.name, byNirman());
         if (action.type === "addDoor" && room) return addItemSomewhere("door", room, byNirman());
         if (action.type === "addWindow" && room) return addItemSomewhere("window", room, byNirman());
+        if (action.type === "addArea" && room) return addAreaSomewhere(room, action.name, byNirman());
+        if (action.type === "removeArea") return removeNamedArea(action.name);
         if (action.type === "undo") return undo();
         if (action.type === "rules") return rulesText();
         if (action.type === "history") return historyText();
@@ -148,6 +155,11 @@ function historyText() {
 
 const byNirman = () => `Nirman (asked by ${user.name})`;
 
+function removeNamedArea(name) {
+    const area = (house.areas || []).find(item => item.name.toLowerCase() === String(name).toLowerCase());
+    return area ? removeArea(area, byNirman()) : `I can't find an area called ${name}.`;
+}
+
 function answerWithFixedSentences(text) {
     const words = text.toLowerCase();
     const room = findRoomInText(words);
@@ -166,6 +178,15 @@ function answerWithFixedSentences(text) {
     if (rename) {
         const renamed = findRoomInText(rename[1].toLowerCase());
         return renamed ? renameRoom(renamed, rename[2].replace(/[."']+$/, ""), byNirman()) : "Which room? For example: \"rename bedroom 2 to study\".";
+    }
+
+    const namedArea = (house.areas || []).find(area => words.includes(area.name.toLowerCase()));
+    if (/\b(delete|remove)\b/.test(words) && namedArea) return removeArea(namedArea, byNirman());
+
+    const newArea = !added && !/(bigger|larger|wider|longer|smaller|narrower|shorter)/.test(words) && text.match(/(?:add|make|mark|create) (?:a |an )?(.+?) (?:in|inside|to) (?:the )?(.+)/i);
+    if (newArea) {
+        const areaRoom = findRoomInText(newArea[2].toLowerCase());
+        return areaRoom ? addAreaSomewhere(areaRoom, newArea[1], byNirman()) : "Which room? For example: \"add a pooja ghar in the hall\".";
     }
 
     if (/\b(delete|remove)\b/.test(words) && room && !/door|window/.test(words)) return deleteRoom(room, byNirman());
