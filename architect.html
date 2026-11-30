@@ -20,7 +20,6 @@
             border-top: 1px solid var(--border);
         }
 
-        /* LEFT: create project + old projects */
         .sidebar {
             width: 280px;
             flex-shrink: 0;
@@ -66,7 +65,6 @@
             color: var(--text-light);
         }
 
-        /* RIGHT: empty, the form, or a project's chat */
         .main-area {
             display: flex;
             flex-direction: column;
@@ -106,7 +104,7 @@
 <body>
 
     <header class="page-top">
-        <h1 id="greeting">Welcome architect to Nirman</h1>
+        <h1 id="greeting"></h1>
 
         <div class="top-right">
             <div class="top-actions">
@@ -125,12 +123,10 @@
             <div id="projectList"></div>
         </aside>
 
-        <!-- Filled by architect.js with one of the templates below -->
         <main class="main-area" id="mainArea"></main>
 
     </div>
 
-    <!-- Shown before anything is picked -->
     <template id="emptyTemplate">
         <p class="hint empty-area">
             Create a project, or pick an old one to see its chat.
@@ -138,7 +134,6 @@
         </p>
     </template>
 
-    <!-- CREATE PROJECT form -->
     <template id="createFormTemplate">
         <form class="create-form" id="createForm">
             <h2>Create a project</h2>
@@ -194,14 +189,13 @@
         </form>
     </template>
 
-    <!-- One project's chat (or the chat with Nirman) -->
     <template id="chatTemplate">
         <div class="chat-header">
             <div>
                 <h2 id="chatTitle"></h2>
                 <span class="hint" id="chatSubtitle"></span>
             </div>
-            <a class="button" id="openProjectButton">Open project</a>
+            <button class="button" id="openProjectButton">Open project</button>
         </div>
 
         <div class="messages" id="messageList"

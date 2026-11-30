@@ -1,7 +1,3 @@
-/* ==========================================
-   SHARED STYLES for every page
-   Change a colour here and it changes everywhere.
-   ========================================== */
 
 :root {
     --blue: #2563eb;
@@ -25,7 +21,6 @@ body {
     background: white;
 }
 
-/* Make the "hidden" attribute win over display: flex and grid. */
 [hidden] {
     display: none !important;
 }
@@ -73,10 +68,6 @@ textarea {
     font-size: 14px;
 }
 
-/* ==========================================
-   THE NIRMAN LOGO: a round "N" you tap to talk
-   ========================================== */
-
 .nirman-logo {
     display: flex;
     align-items: center;
@@ -105,10 +96,6 @@ textarea {
     font-size: 130px;
     border-width: 3px;
 }
-
-/* ==========================================
-   TOP BAR used by the home pages
-   ========================================== */
 
 .page-top {
     display: flex;
@@ -150,7 +137,6 @@ textarea {
     color: var(--blue);
 }
 
-/* Green circle with a number, e.g. unread messages */
 .badge {
     display: inline-block;
     min-width: 20px;
@@ -168,7 +154,6 @@ textarea {
     display: none;
 }
 
-/* A box that drops down under a button (Requests, More) */
 .dropdown {
     position: absolute;
     top: 100%;
@@ -202,10 +187,6 @@ textarea {
     margin: 8px 8px 0 0;
     font-size: 13px;
 }
-
-/* ==========================================
-   CHAT (WhatsApp style)
-   ========================================== */
 
 .messages {
     display: flex;
@@ -269,16 +250,11 @@ textarea {
 
 .chat-form input {
     flex: 1;
-    /* Without this the input refuses to shrink in a narrow chat. */
-    min-width: 0;
+        min-width: 0;
     padding: 10px 14px;
     border: 1px solid var(--border);
     border-radius: 20px;
 }
-
-/* ==========================================
-   DESIGN CARDS (dreamer home)
-   ========================================== */
 
 .design-grid {
     display: grid;
@@ -317,10 +293,6 @@ textarea {
     border: 1px solid var(--border);
 }
 
-/* ==========================================
-   FORMS
-   ========================================== */
-
 .form-field {
     display: flex;
     flex-direction: column;
@@ -347,6 +319,5 @@ textarea {
 
 .form-row .form-field {
     flex: 1;
-    /* Let the three fields share the row instead of overflowing it. */
-    min-width: 0;
+        min-width: 0;
 }

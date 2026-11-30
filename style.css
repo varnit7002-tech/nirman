@@ -1,35 +1,19 @@
-#threeView {
-    width: 100%;
-    height: 550px;
-    border: 1px solid #ccc;
-    margin-top: 20px;
-    overflow: hidden;
-    position: relative;
-}
-
-* {
-    box-sizing: border-box;
-}
-
 body {
     display: flex;
     flex-direction: column;
-    margin: 0;
     height: 100vh;
     overflow: hidden;
 }
 
-/* TOP BAR: back link, project name, who is logged in */
 #projectBar {
     display: flex;
     align-items: center;
     gap: 16px;
     padding: 10px 16px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 4px solid var(--border);
 }
 
 #projectBar h1 {
-    flex: 1;
     margin: 0;
     font-size: 18px;
 }
@@ -40,12 +24,36 @@ body {
     text-decoration: none;
 }
 
-/* 2D plan | chat | 3D house */
+#modeBadge {
+    flex: 1;
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.solo-mode #projectBar {
+    border-bottom-color: #f59e0b;
+}
+
+.solo-mode #modeBadge {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.shared-mode #projectBar {
+    border-bottom-color: #16a34a;
+}
+
+.shared-mode #modeBadge {
+    background: #dcfce7;
+    color: #166534;
+}
+
 #workspace {
     display: flex;
     flex: 1;
     min-height: 0;
-    width: 100%;
 }
 
 #twoDPanel,
@@ -85,19 +93,20 @@ body {
 }
 
 #threeView {
-    width: 100%;
-    height: calc(100% - 50px);
-}
-#threeView {
     position: relative;
+    height: calc(100% - 50px);
+    border: 1px solid #ccc;
+    overflow: hidden;
+}
+
+#threeView canvas {
+    display: block;
 }
 
 #cameraControls {
     position: absolute;
     top: 15px;
     left: 15px;
-    z-index: 10;
-
     display: flex;
     gap: 8px;
 }
@@ -106,22 +115,14 @@ body {
     padding: 10px 16px;
     border: none;
     border-radius: 8px;
-
     background: white;
-    color: #222;
-
     font-size: 13px;
     font-weight: 600;
-
     cursor: pointer;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 #cameraControls button.active {
-    background: #2563eb;
+    background: var(--blue);
     color: white;
-}
-
-#threeView canvas {
-    display: block;
 }
