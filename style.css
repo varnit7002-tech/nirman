@@ -107,7 +107,9 @@ body {
     position: absolute;
     top: 15px;
     left: 15px;
+    right: 15px;
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
@@ -125,6 +127,67 @@ body {
 #cameraControls button.active {
     background: var(--blue);
     color: white;
+}
+
+#cameraControls .toggle {
+    padding: 8px 12px;
+    font-weight: 500;
+}
+
+#cameraControls .toggle.active {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+#touchPad {
+    position: absolute;
+    left: 15px;
+    bottom: 15px;
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(2, 56px) auto;
+    gap: 6px;
+    touch-action: none;
+    user-select: none;
+}
+
+#touchPad button {
+    border: none;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.85);
+    font-size: 22px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+#touchPad [data-move="forward"] {
+    grid-column: 2;
+}
+
+#touchPad [data-move="left"] {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+#touchPad [data-move="backward"] {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+#touchPad [data-move="right"] {
+    grid-column: 3;
+    grid-row: 2;
+}
+
+#touchPad span {
+    grid-column: 1 / 4;
+    color: white;
+    font-size: 12px;
+    text-align: center;
+    text-shadow: 0 1px 3px black;
+}
+
+#threeView canvas {
+    touch-action: none;
 }
 
 #twoDPanel h2 {
@@ -268,4 +331,67 @@ body {
 
 .rules-settings input {
     width: 80px;
+}
+
+#panelTabs {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    #projectBar {
+        flex-wrap: wrap;
+        gap: 6px 12px;
+    }
+
+    #modeBadge {
+        order: 3;
+        flex-basis: 100%;
+    }
+
+    #panelTabs {
+        display: flex;
+        border-bottom: 1px solid var(--border);
+    }
+
+    #panelTabs button {
+        flex: 1;
+        padding: 10px;
+        border: none;
+        border-bottom: 3px solid transparent;
+        background: white;
+        font-weight: 600;
+    }
+
+    #panelTabs button.active {
+        border-bottom-color: var(--blue);
+        color: var(--blue);
+    }
+
+    #twoDPanel,
+    #noPlanPanel,
+    #chatPanel,
+    #threeDPanel {
+        display: none;
+        width: 100%;
+        flex: 1;
+        border: none;
+    }
+
+    .show-plan #twoDPanel,
+    .show-plan #noPlanPanel,
+    .show-chat #chatPanel,
+    .show-3d #threeDPanel {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .show-plan #twoDPanel {
+        display: block;
+    }
+
+    #plan {
+        width: 100%;
+        max-width: 420px;
+        height: auto;
+    }
 }
