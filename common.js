@@ -28,37 +28,142 @@ function makeButton(label, className, onClick) {
 }
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const BLOCKED_MIC = "The microphone is blocked. Click the icon at the left of the address bar, allow the microphone, and try again.";
+const VOICE_ERRORS = {
+    "not-allowed": BLOCKED_MIC,
+    "service-not-allowed": BLOCKED_MIC,
+    "audio-capture": "No microphone found. Check that your Mac allows the browser to use the microphone (System Settings → Privacy & Security → Microphone).",
+    "no-speech": "I didn't hear anything. Tap the mic and try again.",
+    "network": "Voice typing needs the internet. Check your connection."
+};
+
 let spokenMessage = false;
 
-function setupVoice(form, input) {
-    if (!SpeechRecognition) return;
+function showToast(text) {
+    const toast = makeElement("div", "toast", text);
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 6000);
+}
 
-    const mic = makeButton("🎤", "button button-light mic-button", () => {
-        const recognition = new SpeechRecognition();
+function setupVoice(form, input) {
+    const mic = makeElement("button", "button button-light mic-button");
+    const cancel = makeButton("✕", "button button-light voice-cancel", () => stop(true));
+    const bars = [1, 2, 3, 4, 5].map(() => makeElement("span"));
+    const barBox = makeElement("span", "voice-bars");
+    const placeholder = input.placeholder;
+
+    barBox.append(...bars);
+    mic.append(makeElement("span", "mic-icon", "🎤"), barBox);
+    mic.type = "button";
+    cancel.type = "button";
+    cancel.title = "Cancel";
+    cancel.hidden = true;
+    form.insertBefore(cancel, form.lastElementChild);
+    form.insertBefore(mic, form.lastElementChild);
+
+    if (!SpeechRecognition) {
+        mic.disabled = true;
+        mic.title = "Voice typing works in Chrome, Edge and Safari";
+        return;
+    }
+
+    mic.title = "Speak instead of typing";
+
+    let recognition = null;
+    let stream = null;
+    let audio = null;
+    let before = "";
+
+    async function showLevels() {
+        try {
+            const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (!recognition) return micStream.getTracks().forEach(track => track.stop());
+
+            stream = micStream;
+            audio = new AudioContext();
+            const analyser = audio.createAnalyser();
+            analyser.fftSize = 64;
+            audio.createMediaStreamSource(stream).connect(analyser);
+            const levels = new Uint8Array(analyser.frequencyBinCount);
+
+            const draw = () => {
+                if (!stream) return;
+                analyser.getByteFrequencyData(levels);
+                bars.forEach((bar, i) => bar.style.height = `${4 + levels[i * 3 + 2] / 255 * 18}px`);
+                requestAnimationFrame(draw);
+            };
+            draw();
+        } catch (error) {
+            if (error.name === "NotAllowedError") showToast(BLOCKED_MIC);
+        }
+    }
+
+    function start() {
+        before = input.value.trim() ? `${input.value.trim()} ` : "";
+        let spoken = "";
+
+        recognition = new SpeechRecognition();
         recognition.lang = "en-IN";
+        recognition.continuous = true;
+        recognition.interimResults = true;
 
         recognition.onresult = event => {
-            input.value = event.results[0][0].transcript;
-            spokenMessage = true;
-            form.requestSubmit();
+            let guess = "";
+
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                if (event.results[i].isFinal) spoken += event.results[i][0].transcript;
+                else guess += event.results[i][0].transcript;
+            }
+
+            input.value = before + spoken + guess;
         };
-        recognition.onend = () => mic.classList.remove("listening");
-
-        mic.classList.add("listening");
+        recognition.onerror = event => VOICE_ERRORS[event.error] && showToast(VOICE_ERRORS[event.error]);
+        recognition.onend = () => stop(false);
         recognition.start();
-    });
 
-    mic.type = "button";
-    mic.title = "Speak to Nirman";
-    form.insertBefore(mic, form.lastElementChild);
+        form.classList.add("listening");
+        cancel.hidden = false;
+        mic.title = "Stop";
+        input.placeholder = "Listening… speak now";
+        showLevels();
+    }
+
+    function stop(cancelled) {
+        if (!recognition) return;
+
+        const finished = recognition;
+        recognition = null;
+        finished.onend = null;
+        finished.onresult = null;
+        finished.abort();
+
+        if (cancelled) input.value = before.trim();
+        spokenMessage = !cancelled && input.value.trim() !== before.trim();
+
+        stream?.getTracks().forEach(track => track.stop());
+        stream = null;
+        audio?.close();
+        audio = null;
+
+        form.classList.remove("listening");
+        cancel.hidden = true;
+        mic.title = "Speak instead of typing";
+        input.placeholder = placeholder;
+        input.focus();
+    }
+
+    mic.addEventListener("click", () => recognition ? stop(false) : start());
+    form.addEventListener("submit", () => stop(false), true);
 }
 
 function speak(text) {
     if (!spokenMessage || !window.speechSynthesis) return;
 
     spokenMessage = false;
+    const voice = new SpeechSynthesisUtterance(text.replace(/[✅⚠️🔒•✨]/g, ""));
+    voice.lang = "en-IN";
     speechSynthesis.cancel();
-    speechSynthesis.speak(new SpeechSynthesisUtterance(text.replace(/[✅⚠️🔒•]/g, "")));
+    speechSynthesis.speak(voice);
 }
 
 function describeUser(user) {
