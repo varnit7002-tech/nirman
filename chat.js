@@ -36,52 +36,125 @@ function sendChatMessage(from, name, text) {
     else cloud.pushToList(openHouse.path, "chat", newMessage(from, name, text));
 }
 
-const nirmanSays = text => sendChatMessage("nirman", "Nirman", text);
+const WALLS = { any: ["right", "left", "top", "bottom"], width: ["right", "left"], length: ["top", "bottom"] };
+
+function nirmanSays(text) {
+    sendChatMessage("nirman", "Nirman", text);
+    speak(text);
+}
 
 function showChat(messages) {
     chatMessages = messages || [];
     showMessages(messageList, chatMessages, user.role);
 }
 
-function answer(text) {
-    const words = text.toLowerCase();
-
+async function answer(text) {
     if (!house) return nirmanSays("There is no plan in this project yet. The architect can pick one on the left.");
 
+    const logo = document.getElementById("nirmanLogo");
+    logo.classList.add("thinking");
+
+    try {
+        nirmanSays(runAIPlan(await cloud.askAI(projectPrompt(text))));
+    } catch (error) {
+        console.warn("AI not available, using fixed sentences:", error.message);
+        nirmanSays(answerWithFixedSentences(text));
+    }
+
+    logo.classList.remove("thinking");
+}
+
+function projectPrompt(text) {
+    const roomName = id => house.rooms.find(room => room.id === id)?.name;
+    const rooms = house.rooms.map(room =>
+        `- ${room.id}: ${room.name} (${room.type}), ${describeSize(room.width, room.length)} ft${room.locked ? ", locked by the architect" : ""}`);
+    const doors = (house.doors || []).map(door =>
+        `- ${door.id}: ${roomName(door.roomId)} door${door.id === "mainDoor" ? " (main entrance)" : ""}, ${door.isOpen ? "open" : "closed"}`);
+    const recentChat = chatMessages.slice(-12).map(message => `${message.name}: ${message.text}`);
+    const place = project
+        ? `They are in the shared project "${project.name}" (${project.location}) between architect ${project.architectName} and dreamer ${project.dreamerName}.`
+        : `The dreamer is exploring the "${openHouse.design.name}" design alone.`;
+
+    return `You are Nirman, a friendly assistant inside a house design app used by architects and families ("dreamers").
+You are talking to ${describeUser(user)}. ${place}
+Plot: ${house.plot.width} x ${house.plot.length} ft.
+Rooms:
+${rooms.join("\n")}
+Doors:
+${doors.join("\n")}
+Rules check now:
+${rulesText()}
+Recent changes:
+${historyText()}
+Recent chat:
+${recentChat.join("\n")}
+
+New message: ${text}
+
+Answer with JSON only: {"reply": "...", "actions": [...]}
+Possible actions:
+{"type": "resize", "roomId": "<id>", "grow": true or false, "feet": <number, default 1>, "direction": "any" or "width" or "length"}
+{"type": "door", "doorId": "<id>", "open": true or false}
+{"type": "rules"} to show the rules check
+{"type": "history"} to show the recent changes
+Use only ids from the lists above, and "actions": [] when no change is asked for.
+The app checks every change against the setbacks, minimum room sizes, locked rooms and the plumbing shaft, and shows the exact result after your reply.
+So keep "reply" to one or two short, warm sentences and never invent sizes.
+You cannot add or delete rooms, move windows or add floors: if asked, say so kindly and suggest talking to the architect.`;
+}
+
+function runAIPlan(plan) {
+    const results = (plan.actions || []).map(action => {
+        const room = house.rooms.find(item => item.id === action.roomId);
+        const door = (house.doors || []).find(item => item.id === action.doorId);
+        const feet = Math.min(Math.abs(Number(action.feet)) || 1, 10);
+
+        if (action.type === "resize" && room) return resizeRoom(room, action.grow === false ? -feet : feet, WALLS[action.direction] || WALLS.any);
+        if (action.type === "door" && door) return setDoor(door, action.open !== false);
+        if (action.type === "rules") return rulesText();
+        if (action.type === "history") return historyText();
+        return "";
+    });
+
+    return [plan.reply, ...results].filter(Boolean).join("\n\n");
+}
+
+function rulesText() {
+    return getRulesResults().map(result => `${result.ok ? "✅" : "⚠️"} ${result.text}`).join("\n");
+}
+
+function historyText() {
+    const latest = designHistory.slice(0, 3).map(entry =>
+        `• ${entry.action} by ${entry.by}${entry.changes.length ? `: ${entry.changes.join("; ")}` : ""}`);
+    return latest.length ? `The latest changes:\n${latest.join("\n")}` : "Nothing has changed yet.";
+}
+
+function answerWithFixedSentences(text) {
+    const words = text.toLowerCase();
     const room = findRoomInText(words);
     const grow = /(bigger|larger|wider|longer|increase|expand)/.test(words);
     const shrink = /(smaller|narrower|shorter|reduce|decrease)/.test(words);
 
-    if (words.includes("door")) return changeDoor(words, room);
+    if (words.includes("door")) {
+        const doors = house.doors || [];
+        const door = words.includes("main") ? doors.find(item => item.id === "mainDoor") : room && doors.find(item => item.roomId === room.id);
+        return door ? setDoor(door, !words.includes("close")) : "Which door? For example: \"close the main door\" or \"open the kitchen door\".";
+    }
 
     if (grow || shrink) {
-        if (!room) return nirmanSays("Which room? For example: \"make bedroom 1 bigger\".");
+        if (!room) return "Which room? For example: \"make bedroom 1 bigger\".";
 
         const amount = Number((words.match(/(\d+(?:\.\d+)?)\s*(?:ft|feet|foot)/) || [])[1] || 1);
-        let walls = ["right", "left", "top", "bottom"];
-        if (/(wider|narrower)/.test(words)) walls = ["right", "left"];
-        if (/(longer|shorter)/.test(words)) walls = ["top", "bottom"];
-
-        return resizeRoom(room, grow ? amount : -amount, walls);
+        const direction = /(wider|narrower)/.test(words) ? "width" : /(longer|shorter)/.test(words) ? "length" : "any";
+        return resizeRoom(room, grow ? amount : -amount, WALLS[direction]);
     }
 
-    if (/(rule|check)/.test(words)) {
-        return nirmanSays(getRulesResults().map(result => `${result.ok ? "✅" : "⚠️"} ${result.text}`).join("\n"));
-    }
+    if (/(rule|check)/.test(words)) return rulesText();
+    if (/(changed|history|remember)/.test(words)) return historyText();
+    if (room && /(size|big|area)/.test(words)) return `${room.name} is ${describeSize(room.width, room.length)} ft = ${formatNumber(room.width * room.length)} sq ft.`;
+    if (/\b(hi|hello|hey|help|namaste)\b/.test(words)) return `Hi ${user.name}! ${NIRMAN_HELP}`;
 
-    if (/(changed|history|remember)/.test(words)) {
-        const latest = designHistory.slice(0, 3).map(entry =>
-            `• ${entry.action} by ${entry.by}${entry.changes.length ? `: ${entry.changes.join("; ")}` : ""}`);
-        return nirmanSays(latest.length ? `The latest changes:\n${latest.join("\n")}` : "Nothing has changed yet.");
-    }
-
-    if (room && /(size|big|area)/.test(words)) {
-        return nirmanSays(`${room.name} is ${describeSize(room.width, room.length)} ft = ${formatNumber(room.width * room.length)} sq ft.`);
-    }
-
-    if (/\b(hi|hello|hey|help|namaste)\b/.test(words)) return nirmanSays(`Hi ${user.name}! ${NIRMAN_HELP}`);
-
-    nirmanSays(`Sorry, I am still learning. ${NIRMAN_HELP}`);
+    return `Sorry, I am still learning. ${NIRMAN_HELP}`;
 }
 
 function findRoomInText(words) {
@@ -105,7 +178,7 @@ function findRoomInText(words) {
 }
 
 function resizeRoom(room, amount, walls) {
-    if (room.locked) return nirmanSays(`🔒 ${room.name} is locked by the architect, so I can't change it.`);
+    if (room.locked) return `🔒 ${room.name} is locked by the architect, so I can't change it.`;
 
     let best = null;
 
@@ -120,8 +193,8 @@ function resizeRoom(room, amount, walls) {
     dragging = null;
 
     if (!best || Math.abs(best.movement) < EPSILON) {
-        return nirmanSays(`I can't make ${room.name} ${amount > 0 ? "bigger" : "smaller"}: it would break the setbacks, ` +
-            "a minimum room size, a locked room, or the plumbing shaft.");
+        return `I can't make ${room.name} ${amount > 0 ? "bigger" : "smaller"}: it would break the setbacks, ` +
+            "a minimum room size, a locked room, or the plumbing shaft.";
     }
 
     dragging = best.drag;
@@ -137,27 +210,20 @@ function resizeRoom(room, amount, walls) {
     const partly = Math.abs(best.movement) < Math.abs(amount) - EPSILON ? " That is as far as the rules allow." : "";
     const warnings = getRulesResults().filter(result => !result.ok).map(result => `\n⚠️ ${result.text}`).join("");
 
-    nirmanSays(`Done! ${changes.join("; ")}.${partly} The 2D plan and the 3D house are updated.${warnings}`);
+    return `Done! ${changes.join("; ")}.${partly} The 2D plan and the 3D house are updated.${warnings}`;
 }
 
-function changeDoor(words, room) {
-    const doors = house.doors || [];
-    const door = words.includes("main")
-        ? doors.find(item => item.id === "mainDoor")
-        : room && doors.find(item => item.roomId === room.id);
-
-    if (!door) return nirmanSays("Which door? For example: \"close the main door\" or \"open the kitchen door\".");
-
+function setDoor(door, open) {
     const doorRoom = house.rooms.find(item => item.id === door.roomId);
-    const open = !words.includes("close");
 
-    if (door.isOpen === open) return nirmanSays(`The ${doorRoom.name} door is already ${open ? "open" : "closed"}.`);
+    if (door.isOpen === open) return `The ${doorRoom.name} door is already ${open ? "open" : "closed"}.`;
 
     door.isOpen = open;
     addHistoryEntry(open ? "Opened a door" : "Closed a door", [`${doorRoom.name} door`], `Nirman (asked by ${user.name})`);
     render();
     saveHouse();
-    nirmanSays(`Done! The ${doorRoom.name} door is ${open ? "open" : "closed"} now.`);
+
+    return `Done! The ${doorRoom.name} door is ${open ? "open" : "closed"} now.`;
 }
 
 function showNoPlan() {
@@ -188,6 +254,7 @@ function showNoPlan() {
 function startChat() {
     project = openHouse.project;
     showTopBar();
+    setupVoice(document.getElementById("chatForm"), chatInput);
 
     if (project) {
         if (!openHouse.design) showNoPlan();
