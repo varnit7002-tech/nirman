@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to Nirman</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="app.css">
+    <style>
+        .welcome {
+            max-width: 420px;
+            margin: 12vh auto 0;
+            padding: 0 16px;
+            text-align: center;
+        }
+
+        .welcome h1 {
+            font-size: 44px;
+            margin-bottom: 32px;
+        }
+
+        .welcome .button {
+            width: 100%;
+            padding: 14px;
+        }
+
+        .or-line {
+            margin: 20px 0;
+            color: var(--text-light);
+        }
+
+        #loginForm {
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <main class="welcome">
+        <h1>Welcome to Nirman</h1>
+
+        <!-- Google login needs a server, which Nirman does not have yet. -->
+        <button class="button button-light" disabled>
+            Login with Google (coming soon)
+        </button>
+
+        <p class="or-line">or</p>
+
+        <form id="loginForm">
+            <label class="form-field">
+                Your name
+                <input id="nameInput" required placeholder="e.g. Ravi Sharma">
+            </label>
+
+            <label class="form-field">
+                Email (optional)
+                <input id="emailInput" type="email" placeholder="ravi@example.com">
+            </label>
+
+            <button class="button" type="submit">Continue</button>
+        </form>
+    </main>
+
+    <script src="common.js"></script>
+    <script>
+        document.getElementById("loginForm").addEventListener("submit", event => {
+            event.preventDefault();
+
+            saveUser({
+                name: document.getElementById("nameInput").value.trim(),
+                email: document.getElementById("emailInput").value.trim(),
+                role: null
+            });
+
+            location.href = "role.html";
+        });
+    </script>
+
+</body>
+</html>

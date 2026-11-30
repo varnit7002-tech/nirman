@@ -5,7 +5,7 @@ import { PointerLockControls } from "three/addons/controls/PointerLockControls.j
 const container = document.getElementById("threeView");
 
 if (!container) {
-    throw new Error("empty hai");
+    throw new Error("3D container #threeView not found in lab.html");
 }
 
 const scene = new THREE.Scene();
@@ -65,6 +65,16 @@ let collisionMeshes = [];
 
 const clock = new THREE.Clock(); // ai generated  its important without we cant able to keep a particular area in which we have to render
 
+// 3D OBJECT SELECTION
+// The raycaster shoots an invisible ray from the camera through the mouse
+// position and tells us which 3D objects it hits.
+const raycaster = new THREE.Raycaster();
+// Mouse position converted to -1..1 coordinates (what the raycaster needs).
+const pointer = new THREE.Vector2();
+
+// Where the mouse was pressed, so a camera drag is not treated as a click.
+let pointerDownPosition = null;
+
 let selected3DObject = null;
 
 function clear3DSelection() {
@@ -80,12 +90,37 @@ function clear3DSelection() {
     selected3DObject = null;
 }
 
-function select3DObject(object) {
-    if (selected3DObject === object) return; // it avoids unnecesaary selection of same element  
-
+// Paints the selected object blue. Called after every rebuild of the house,
+// because update3DHouse() throws away the old meshes.
+function highlight3DObject(object) {
     clear3DSelection();
 
     selected3DObject = object;
+
+    if (object.material && !Array.isArray(object.material)) {
+        object.userData.originalMaterial = object.material;
+        object.material = object.material.clone();
+
+        // Clear blue, so the selected room is easy to spot in a demo.
+        if (object.material.color) {
+            object.material.color.set("#4b9cff");
+        }
+
+        if (object.material.emissive) {
+            object.material.emissive.set("#1d4ed8");
+            object.material.emissiveIntensity = 0.35;
+        }
+    }
+}
+
+function select3DObject(object) {
+    if (selected3DObject === object) return; // it avoids unnecesaary selection of same element
+
+    const selection = {
+        type: object.userData.elementType,
+        id: object.userData.elementId,
+        name: object.userData.elementName || object.userData.elementId
+    };
 
     window.nirman3DSelection = selection;
 
@@ -112,12 +147,42 @@ function handle3DSelection(event) {
         pointer.y =
             -((event.clientY - rect.top) / rect.height) * 2 + 1;
     }
+
+    raycaster.setFromCamera(pointer, camera);
+
+    const hits = raycaster.intersectObjects(
+        houseGroup.children,
+        true
+    );
+
+    // Prefer a room floor: walls are often hit first from an angled view,
+    // and the room editor only understands rooms.
+    const hit =
+        hits.find(item => item.object.userData.elementType === "room") ||
+        hits.find(item => item.object.userData.selectable);
+
+    if (hit) {
+        select3DObject(hit.object);
+    }
 }
 
-renderer.domElement.addEventListener(
-    "click",
-    handle3DSelection // we passed the value handle3DSelection not handle3DSelection() becz we want it to render with our code not immedieatly.
-);
+renderer.domElement.addEventListener("pointerdown", event => {
+    pointerDownPosition = { x: event.clientX, y: event.clientY };
+});
+
+renderer.domElement.addEventListener("click", event => {
+    // Rotating the camera ends with a click; ignore it if the mouse moved.
+    if (pointerDownPosition && !firstPersonMode) {
+        const moved = Math.hypot(
+            event.clientX - pointerDownPosition.x,
+            event.clientY - pointerDownPosition.y
+        );
+
+        if (moved > 5) return;
+    }
+
+    handle3DSelection(event); // we passed the value handle3DSelection not handle3DSelection() becz we want it to render with our code not immedieatly.
+});
 // camera mode switching 
 function updateCameraButtons() {
     outsideButton.classList.toggle( // toggle() can add or remove a CSS class.
@@ -140,10 +205,13 @@ function enterFirstPerson() {
 
     const startingRoom = rooms[0];
 
+    // The house group is mirrored (see update3DHouse), so plan y
+    // becomes world z = plot length - y.
     camera.position.set(
         startingRoom.x + startingRoom.width / 2,
         eyeHeight,
-        startingRoom.y + startingRoom.length / 2
+        window.nirmanHouse.plot.length -
+            (startingRoom.y + startingRoom.length / 2)
     );
 
     controls.enabled = false;
@@ -168,8 +236,18 @@ function exitFirstPerson() {
 outsideButton.addEventListener("click", exitFirstPerson);
 insideButton.addEventListener("click", enterFirstPerson);
 
+// Forget held keys, so the player does not keep walking after Esc.
+function resetMovementKeys() {
+    movementKeys.forward = false;
+    movementKeys.backward = false;
+    movementKeys.left = false;
+    movementKeys.right = false;
+}
+
 pointerControls.addEventListener("unlock", () => {
     firstPersonMode = false;
+
+    resetMovementKeys();
 
     controls.enabled = true;
 
@@ -187,12 +265,22 @@ pointerControls.addEventListener("unlock", () => {
 });
 
 // FIRST-PERSON MOVEMENT
+const MOVEMENT_KEY_CODES = [
+    "KeyW", "KeyA", "KeyS", "KeyD",
+    "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"
+];
+
 window.addEventListener("keydown", event => {
     if (!firstPersonMode) return;
 
+    // Stop the arrow keys from scrolling the page while walking.
+    if (MOVEMENT_KEY_CODES.includes(event.code)) {
+        event.preventDefault();
+    }
+
     switch (event.code) {
         case "KeyW":
-        case "Arrowup":
+        case "ArrowUp":
             movementKeys.forward = true;
             break;
 
@@ -216,7 +304,7 @@ window.addEventListener("keydown", event => {
 window.addEventListener("keyup", event => {
     switch (event.code) {
         case "KeyW":
-        case "Arrowup":
+        case "ArrowUp":
             movementKeys.forward = false;
             break;
 
@@ -227,7 +315,7 @@ window.addEventListener("keyup", event => {
 
         case "KeyA":
         case "ArrowLeft":
-        movementKeys.left = false;
+            movementKeys.left = false;
             break;
 
         case "KeyD":
@@ -964,7 +1052,9 @@ function createDoorPanel(wall, opening) {
 }
 // UPDATE 3D HOUSE
 
-function update3DHouse(house) {
+// selectedRoomId comes from draw.js, so a room picked in 2D or 3D
+// stays highlighted in 3D after every rebuild.
+function update3DHouse(house, selectedRoomId = null) {
     if (!house || !house.plot || !house.rooms) return;
 
     clear3DSelection();
@@ -974,6 +1064,13 @@ function update3DHouse(house) {
 
     const plotWidth = house.plot.width;
     const plotLength = house.plot.length;
+
+    // In the 2D plan, y grows away from the road. Three.js's z axis points
+    // the other way, so using y as z directly drew the house MIRRORED
+    // (the kitchen appeared on the wrong side). Flipping the whole group
+    // along z fixes it: world z = plot length - plan y.
+    houseGroup.scale.set(1, 1, -1);
+    houseGroup.position.set(0, 0, plotLength);
 
     const groundGeometry = new THREE.BoxGeometry(
         plotWidth,
@@ -1024,6 +1121,41 @@ function update3DHouse(house) {
         floor.userData.elementType = "room";
         floor.userData.elementId = room.id;
         floor.userData.elementName = room.name;
+
+        if (room.id === selectedRoomId) {
+            highlight3DObject(floor);
+        }
+    }
+
+    // Fixed service zones (plumbing shaft) set by the architect.
+    // A shaft is a vertical duct, so it is drawn full height and blocks walking.
+    const fixtureMaterial = new THREE.MeshStandardMaterial({
+        color: "#8a8a8a"
+    });
+
+    for (const fixture of house.fixtures || []) {
+        if (!(fixture.width > 0 && fixture.length > 0)) continue;
+
+        const block = new THREE.Mesh(
+            new THREE.BoxGeometry(
+                fixture.width,
+                WALL_HEIGHT,
+                fixture.length
+            ),
+            fixtureMaterial
+        );
+
+        block.position.set(
+            fixture.x + fixture.width / 2,
+            WALL_HEIGHT / 2,
+            fixture.y + fixture.length / 2
+        );
+
+        block.userData.elementType = "fixture";
+        block.userData.elementId = fixture.id;
+
+        houseGroup.add(block);
+        collisionMeshes.push(block);
     }
 
     const wallMaterial = new THREE.MeshStandardMaterial({
@@ -1055,8 +1187,6 @@ function update3DHouse(house) {
 
         cameraInitialized = true;
     }
-
-    console.log("3D house updated:", house);
 }
 
 window.update3DHouse = update3DHouse;
