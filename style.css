@@ -126,3 +126,55 @@ body {
     background: var(--blue);
     color: white;
 }
+
+#twoDPanel h2 {
+    margin-bottom: 10px;
+}
+
+.plan-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.plan-tools strong {
+    margin-right: 4px;
+    font-size: 14px;
+}
+
+.tool-button {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.tool-button.active {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: white;
+}
+
+.tool-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+#toolHint {
+    min-height: 34px;
+    margin: 0 0 8px;
+    font-size: 13px;
+}
+
+#plan[data-tool="door"] rect,
+#plan[data-tool="window"] rect {
+    cursor: copy !important;
+}
+
+#plan[data-tool="remove"] line {
+    cursor: not-allowed !important;
+}

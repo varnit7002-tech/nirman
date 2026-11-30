@@ -3,8 +3,10 @@ const chatInput = document.getElementById("chatInput");
 const NIRMAN_HELP = "I can:\n" +
     "• make a room bigger or smaller: \"make bedroom 1 bigger\", \"make the kitchen 2 ft wider\"\n" +
     "• open or close a door: \"close the main door\"\n" +
+    "• change rooms: \"split bedroom 1\", \"merge the passage with bedroom 2\", \"delete the passage\", \"rename bedroom 2 to study\"\n" +
+    "• add doors and windows: \"add a window to the kitchen\"\n" +
     "• check the rules: \"check the rules\"\n" +
-    "• tell you what changed: \"what changed?\"";
+    "• tell you what changed: \"what changed?\", or take it back: \"undo\"";
 
 let project = null;
 let chatMessages = [];
@@ -95,12 +97,18 @@ Answer with JSON only: {"reply": "...", "actions": [...]}
 Possible actions:
 {"type": "resize", "roomId": "<id>", "grow": true or false, "feet": <number, default 1>, "direction": "any" or "width" or "length"}
 {"type": "door", "doorId": "<id>", "open": true or false}
+{"type": "split", "roomId": "<id>"} to divide a room into two
+{"type": "merge", "roomId": "<id>", "otherRoomId": "<id>"} to join two rooms that share a whole wall
+{"type": "delete", "roomId": "<id>"}
+{"type": "rename", "roomId": "<id>", "name": "<new name>"}
+{"type": "addDoor", "roomId": "<id>"} or {"type": "addWindow", "roomId": "<id>"}
+{"type": "undo"} to take back the last change
 {"type": "rules"} to show the rules check
 {"type": "history"} to show the recent changes
 Use only ids from the lists above, and "actions": [] when no change is asked for.
 The app checks every change against the setbacks, minimum room sizes, locked rooms and the plumbing shaft, and shows the exact result after your reply.
 So keep "reply" to one or two short, warm sentences and never invent sizes.
-You cannot add or delete rooms, move windows or add floors: if asked, say so kindly and suggest talking to the architect.`;
+You cannot add floors or move the plumbing shaft: if asked, say so kindly and suggest talking to the architect.`;
 }
 
 function runAIPlan(plan) {
@@ -110,7 +118,16 @@ function runAIPlan(plan) {
         const feet = Math.min(Math.abs(Number(action.feet)) || 1, 10);
 
         if (action.type === "resize" && room) return resizeRoom(room, action.grow === false ? -feet : feet, WALLS[action.direction] || WALLS.any);
+        const other = house.rooms.find(item => item.id === action.otherRoomId);
+
         if (action.type === "door" && door) return setDoor(door, action.open !== false);
+        if (action.type === "split" && room) return splitRoom(room, byNirman());
+        if (action.type === "merge" && room && other) return mergeRooms(room, other, byNirman());
+        if (action.type === "delete" && room) return deleteRoom(room, byNirman());
+        if (action.type === "rename" && room) return renameRoom(room, action.name, byNirman());
+        if (action.type === "addDoor" && room) return addItemSomewhere("door", room, byNirman());
+        if (action.type === "addWindow" && room) return addItemSomewhere("window", room, byNirman());
+        if (action.type === "undo") return undo();
         if (action.type === "rules") return rulesText();
         if (action.type === "history") return historyText();
         return "";
@@ -129,9 +146,29 @@ function historyText() {
     return latest.length ? `The latest changes:\n${latest.join("\n")}` : "Nothing has changed yet.";
 }
 
+const byNirman = () => `Nirman (asked by ${user.name})`;
+
 function answerWithFixedSentences(text) {
     const words = text.toLowerCase();
     const room = findRoomInText(words);
+    const added = words.match(/add (?:a |an |one )?(door|window)/);
+    const rename = text.match(/rename (.+?) (?:to|as) (.+)/i);
+
+    if (/\bundo\b/.test(words)) return undo();
+    if (added) return room ? addItemSomewhere(added[1], room, byNirman()) : `Which room? For example: "add a ${added[1]} to bedroom 1".`;
+    if (/\b(split|divide)\b/.test(words)) return room ? splitRoom(room, byNirman()) : "Which room should I split? For example: \"split bedroom 1\".";
+
+    if (/\b(merge|join|combine)\b/.test(words)) {
+        const rooms = findRoomsInText(words);
+        return rooms.length >= 2 ? mergeRooms(rooms[0], rooms[1], byNirman()) : "Which two rooms? For example: \"merge the passage with bedroom 2\".";
+    }
+
+    if (rename) {
+        const renamed = findRoomInText(rename[1].toLowerCase());
+        return renamed ? renameRoom(renamed, rename[2].replace(/[."']+$/, ""), byNirman()) : "Which room? For example: \"rename bedroom 2 to study\".";
+    }
+
+    if (/\b(delete|remove)\b/.test(words) && room && !/door|window/.test(words)) return deleteRoom(room, byNirman());
     const grow = /(bigger|larger|wider|longer|increase|expand)/.test(words);
     const shrink = /(smaller|narrower|shorter|reduce|decrease)/.test(words);
 
@@ -157,24 +194,33 @@ function answerWithFixedSentences(text) {
     return `Sorry, I am still learning. ${NIRMAN_HELP}`;
 }
 
-function findRoomInText(words) {
+function findRoomsInText(words) {
     const text = words.replace(/\bone\b/g, "1").replace(/\btwo\b/g, "2").replace(/\bthree\b/g, "3");
-    let best = null;
-    let bestLength = 0;
+    const found = [];
 
     for (const room of house.rooms) {
         const fullName = room.name.toLowerCase();
-        const names = [fullName.replace(/\(.*\)/, "").trim(), (fullName.match(/\((.*)\)/) || [])[1]];
 
-        for (const name of names) {
-            if (name && text.includes(name) && name.length > bestLength) {
-                best = room;
-                bestLength = name.length;
-            }
+        for (const name of [fullName.replace(/\(.*\)/, "").trim(), (fullName.match(/\((.*)\)/) || [])[1]]) {
+            const index = name ? text.indexOf(name) : -1;
+            if (index >= 0) found.push({ room, index, length: name.length });
         }
     }
 
-    return best;
+    const chosen = [];
+
+    for (const match of found.sort((a, b) => b.length - a.length)) {
+        const clashes = chosen.some(other => other.room === match.room ||
+            (match.index < other.index + other.length && other.index < match.index + match.length));
+        if (!clashes) chosen.push(match);
+    }
+
+    return chosen.sort((a, b) => a.index - b.index).map(match => match.room);
+}
+
+function findRoomInText(words) {
+    const rooms = findRoomsInText(words);
+    return rooms.sort((a, b) => b.name.length - a.name.length)[0] || null;
 }
 
 function resizeRoom(room, amount, walls) {
@@ -197,6 +243,7 @@ function resizeRoom(room, amount, walls) {
             "a minimum room size, a locked room, or the plumbing shaft.";
     }
 
+    rememberForUndo();
     dragging = best.drag;
     moveWall(best.movement);
     const changes = describeRoomChanges(dragging.originals);
@@ -218,6 +265,7 @@ function setDoor(door, open) {
 
     if (door.isOpen === open) return `The ${doorRoom.name} door is already ${open ? "open" : "closed"}.`;
 
+    rememberForUndo();
     door.isOpen = open;
     addHistoryEntry(open ? "Opened a door" : "Closed a door", [`${doorRoom.name} door`], `Nirman (asked by ${user.name})`);
     render();
