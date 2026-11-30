@@ -1,13 +1,13 @@
-const user = requireUser("architect");
 const mainArea = document.getElementById("mainArea");
 const projectList = document.getElementById("projectList");
 
+let user = null;
+let projects = [];
 let openProjectId = "";
 let nirmanMessages = [];
 
-document.getElementById("greeting").textContent = `Welcome architect ${user.name} to Nirman`;
-
-const getMyProjects = () => getProjects().filter(project => sameName(project.architectName, user.name));
+const getMyProjects = () => projects.filter(project => project.architectUid === user.uid);
+const findProject = id => projects.find(project => project.id === id);
 const openFullProject = id => location.href = `lab.html?project=${id}`;
 
 function useTemplate(templateId, projectId = "") {
@@ -23,11 +23,11 @@ function describeStatus(project) {
 }
 
 function showProjectList() {
-    const projects = getMyProjects();
-    projectList.replaceChildren(...(projects.length ? [] : [makeElement("p", "hint", "No projects yet.")]));
+    const myProjects = getMyProjects();
+    projectList.replaceChildren(...(myProjects.length ? [] : [makeElement("p", "hint", "No projects yet.")]));
 
-    for (const project of projects) {
-        const count = countUnread(project, "architect");
+    for (const project of myProjects) {
+        const count = countUnread(project);
         const title = makeElement("strong", "", project.name);
         title.appendChild(makeElement("span", "badge", count > 0 ? count : ""));
 
@@ -52,26 +52,26 @@ function showCreateForm() {
         event.preventDefault();
 
         const form = Object.fromEntries(new FormData(event.target));
-        const project = {
+        const id = cloud.newId("projects");
+
+        cloud.saveDoc(`projects/${id}`, {
             ...form,
-            id: `p${Date.now()}`,
+            dreamerEmail: form.dreamerEmail.trim().toLowerCase(),
+            architectUid: user.uid,
             architectName: user.name,
+            architectEmail: user.email,
             status: "requested",
-            messages: []
-        };
+            createdAt: Date.now(),
+            messages: [newMessage("nirman", "Nirman",
+                `${user.name} created "${form.name}" and sent a request to ${form.dreamerName}. ` +
+                `Plot ${form.plotWidth} × ${form.plotLength} ft in ${form.location}, ${form.bedrooms} bedroom(s).`)]
+        });
 
-        saveProjects([project, ...getProjects()]);
-        addMessage(project.id, "nirman", "Nirman",
-            `${user.name} created "${project.name}" and sent a request to ${project.dreamerName}. ` +
-            `Plot ${project.plotWidth} × ${project.plotLength} ft in ${project.location}, ${project.bedrooms} bedroom(s).`);
-
-        showProjectChat(project.id);
+        showProjectChat(id);
     });
 }
 
-function setupChat(title, onSend) {
-    document.getElementById("chatTitle").textContent = title;
-
+function setupChat(onSend) {
     const input = document.getElementById("chatInput");
     input.focus();
 
@@ -92,15 +92,13 @@ function showProjectChat(projectId) {
     document.getElementById("openProjectButton").addEventListener("click", () => openFullProject(projectId));
     document.getElementById("messageList").addEventListener("dblclick", () => openFullProject(projectId));
 
-    setupChat(findProject(projectId).name, text => {
+    setupChat(text => {
         addMessage(projectId, "architect", user.name, text);
 
         if (/nirman/i.test(text)) {
             addMessage(projectId, "nirman", "Nirman",
                 "Open the project (double-click this chat) and ask me there, so you can see the change in 2D and 3D.");
         }
-
-        refreshProjectChat();
     });
 
     refreshProjectChat();
@@ -110,18 +108,20 @@ function refreshProjectChat() {
     const project = findProject(openProjectId);
     if (!project) return;
 
+    document.getElementById("chatTitle").textContent = project.name;
     document.getElementById("chatSubtitle").textContent = `${project.location} · ${describeStatus(project)}`;
     showMessages(document.getElementById("messageList"), project.messages, "architect");
-    markProjectSeen(openProjectId, "architect");
+    markProjectSeen(project);
     showProjectList();
 }
 
 function showNirmanChat() {
     useTemplate("chatTemplate");
+    document.getElementById("chatTitle").textContent = "Nirman";
     document.getElementById("chatSubtitle").textContent = "Your assistant";
     document.getElementById("openProjectButton").remove();
 
-    setupChat("Nirman", text => {
+    setupChat(text => {
         nirmanSays(text, "architect");
         answer(text);
     });
@@ -134,22 +134,22 @@ function showNirmanChat() {
 }
 
 function nirmanSays(text, from = "nirman") {
-    nirmanMessages.push({ from, name: from === "nirman" ? "Nirman" : user.name, text, time: new Date().toISOString() });
+    nirmanMessages.push(newMessage(from, from === "nirman" ? "Nirman" : user.name, text));
     showMessages(document.getElementById("messageList"), nirmanMessages, "architect");
 }
 
 function answer(text) {
     const words = text.toLowerCase();
-    const projects = getMyProjects();
-    const project = projects.find(item => words.includes(item.name.toLowerCase()));
+    const myProjects = getMyProjects();
+    const project = myProjects.find(item => words.includes(item.name.toLowerCase()));
 
     if (words.includes("create") || words.includes("new project")) return showCreateForm();
     if (project) return showProjectChat(project.id);
 
     if (words.includes("project")) {
-        return nirmanSays(projects.length === 0
+        return nirmanSays(myProjects.length === 0
             ? "You have no projects yet. Say \"create a project\"."
-            : `Your projects: ${projects.map(item => item.name).join(", ")}. Say "open" and the project name.`);
+            : `Your projects: ${myProjects.map(item => item.name).join(", ")}. Say "open" and the project name.`);
     }
 
     nirmanSays("Sorry, I am still learning. I understand: \"create a project\", \"my projects\", or \"open\" with a project name.");
@@ -159,10 +159,14 @@ document.getElementById("createProjectButton").addEventListener("click", showCre
 document.getElementById("nirmanLogo").addEventListener("click", showNirmanChat);
 document.getElementById("logoutButton").addEventListener("click", logOut);
 
-window.addEventListener("storage", event => {
-    if (event.key !== PROJECTS_KEY) return;
-    if (openProjectId) refreshProjectChat();
-    else showProjectList();
-});
+requireUser("architect").then(loggedIn => {
+    user = loggedIn;
+    document.getElementById("greeting").textContent = `Welcome architect ${user.name} to Nirman`;
+    useTemplate("emptyTemplate");
 
-useTemplate("emptyTemplate");
+    cloud.watchMyProjects(list => {
+        projects = list;
+        if (openProjectId) refreshProjectChat();
+        else showProjectList();
+    });
+});

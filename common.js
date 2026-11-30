@@ -4,20 +4,11 @@ const DESIGNS = [
     { id: "compact-1bhk", name: "Compact home", file: "designs/compact-1bhk.json", plotWidth: 15, plotLength: 30, bedrooms: 1, about: "1 big bedroom with an attached bathroom" }
 ];
 
-const USER_KEY = "nirman_user";
-const PROJECTS_KEY = "nirman_projects";
+const cloudReady = new Promise(resolve => window.addEventListener("nirman:cloud-ready", resolve, { once: true }));
 
 const findDesign = id => DESIGNS.find(design => design.id === id) || null;
-const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const homePageFor = user => user.role === "architect" ? "architect.html" : "dreamer.html";
-
-function readJSON(storage, key, fallback) {
-    try {
-        return JSON.parse(storage.getItem(key)) || fallback;
-    } catch (error) {
-        return fallback;
-    }
-}
+const newMessage = (from, name, text) => ({ from, name, text, time: new Date().toISOString() });
 
 function makeElement(tag, className, text) {
     const element = document.createElement(tag);
@@ -32,20 +23,13 @@ function makeButton(label, className, onClick) {
     return button;
 }
 
-const getUser = () => readJSON(sessionStorage, USER_KEY, null);
-const saveUser = user => sessionStorage.setItem(USER_KEY, JSON.stringify(user));
-
-function logOut() {
-    sessionStorage.removeItem(USER_KEY);
-    location.href = "index.html";
-}
-
 function describeUser(user) {
     return `${user.name} (${user.role === "architect" ? "Architect" : "Dreamer"})`;
 }
 
-function requireUser(role) {
-    const user = getUser();
+async function requireUser(role) {
+    await cloudReady;
+    const user = cloud.user;
 
     if (user && user.role && (!role || user.role === role)) return user;
 
@@ -53,48 +37,35 @@ function requireUser(role) {
     throw new Error("Not logged in with the right role, leaving this page");
 }
 
-const getProjects = () => readJSON(localStorage, PROJECTS_KEY, []);
-const saveProjects = projects => localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
-const findProject = id => getProjects().find(project => project.id === id) || null;
-
-function updateProject(id, change) {
-    const projects = getProjects();
-    const project = projects.find(item => item.id === id);
-
-    if (project) {
-        change(project);
-        saveProjects(projects);
-    }
+async function logOut() {
+    await cloud.signOut();
+    location.href = "index.html";
 }
 
 function addMessage(projectId, from, name, text) {
-    updateProject(projectId, project => {
-        project.messages.push({ from, name, text, time: new Date().toISOString() });
-    });
+    return cloud.pushToList(`projects/${projectId}`, "messages", newMessage(from, name, text));
 }
 
-const getSeenCounts = role => readJSON(localStorage, `nirman_seen_${role}`, {});
-
-function markProjectSeen(projectId, role) {
-    const counts = getSeenCounts(role);
-    counts[projectId] = findProject(projectId).messages.length;
-    localStorage.setItem(`nirman_seen_${role}`, JSON.stringify(counts));
+function markProjectSeen(project) {
+    if ((cloud.user.seen[project.id] || 0) === project.messages.length) return;
+    cloud.saveUser({ seen: { ...cloud.user.seen, [project.id]: project.messages.length } });
 }
 
-function countUnread(project, role) {
-    return project.messages.length - (getSeenCounts(role)[project.id] || 0);
+function countUnread(project) {
+    return project.messages.length - (cloud.user.seen[project.id] || 0);
 }
 
-function getOpenHouse() {
+async function getOpenHouse(user) {
     const params = new URLSearchParams(location.search);
-    const project = findProject(params.get("project"));
+    const projectId = params.get("project");
+    const project = projectId && await cloud.getDoc(`projects/${projectId}`);
 
     if (project) {
-        return { project, design: findDesign(project.designId), storageKey: `nirman_house_${project.id}` };
+        return { project: { id: projectId, ...project }, design: findDesign(project.designId), path: `houses/project_${projectId}` };
     }
 
     const design = findDesign(params.get("design")) || DESIGNS[0];
-    return { project: null, design, storageKey: `nirman_house_design_${design.id}` };
+    return { project: null, design, path: `houses/solo_${user.uid}_${design.id}` };
 }
 
 function showMessages(list, messages, myRole) {

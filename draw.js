@@ -3,7 +3,6 @@ const MIN_SIZE = { living: 8, bedroom: 7, kitchen: 5, bathroom: 4, passage: 3 };
 const SNAP = 0.5;
 const EPSILON = 0.001;
 const WALL_TOLERANCE = 0.6;
-const STORAGE_KEY = openHouse.storageKey;
 const OPPOSITE_WALL = { left: "right", right: "left", top: "bottom", bottom: "top" };
 
 let selectionID = null;
@@ -16,7 +15,8 @@ const formatNumber = value => String(Number(value.toFixed(2)));
 const svgTop = item => house.plot.length - item.y - item.length;
 
 function saveHouse() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(house));
+    clearTimeout(saveTimer);
+    cloud.saveDoc(openHouse.path, { house, history: designHistory });
 }
 
 function scheduleSave() {
@@ -434,21 +434,22 @@ window.addEventListener("nirman:3d-select", event => {
     render();
 });
 
-function loadSavedHouse() {
-    try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY));
-    } catch (error) {
-        return null;
-    }
-}
+function loadHouse() {
+    cloud.watchDoc(openHouse.path, async (data, mine) => {
+        if (mine || dragging) return;
 
-if (openHouse.design) {
-    fetch(openHouse.design.file)
-        .then(response => response.json())
-        .then(data => {
-            house = loadSavedHouse() || data.house;
-            window.nirmanHouse = house;
-            render();
-        })
-        .catch(() => svg.insertAdjacentText("afterend", "Unable to load the floor plan."));
+        if (data?.house) {
+            house = data.house;
+            designHistory = data.history || [];
+        } else if (!house) {
+            house = (await (await fetch(openHouse.design.file)).json()).house;
+            saveHouse();
+        } else {
+            return;
+        }
+
+        window.nirmanHouse = house;
+        render();
+        clearTimeout(saveTimer);
+    });
 }

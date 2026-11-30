@@ -1,18 +1,8 @@
-const HISTORY_STORAGE_KEY = `${openHouse.storageKey}_history`;
-
-let designHistory = loadHistory();
-
-function loadHistory() {
-    try {
-        return JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY)) || [];
-    } catch (error) {
-        return [];
-    }
-}
+let designHistory = [];
 
 function addHistoryEntry(action, changes = [], by = describeUser(user)) {
     designHistory = [{ time: new Date().toISOString(), by, action, changes }, ...designHistory].slice(0, 100);
-    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(designHistory));
+    saveHouse();
 }
 
 function describeSize(width, length) {

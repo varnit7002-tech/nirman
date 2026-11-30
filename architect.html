@@ -143,10 +143,17 @@
                 <input name="name" required placeholder="e.g. Sharma House">
             </label>
 
-            <label class="form-field">
-                Dreamer's name (the family member who will log in with this name)
-                <input name="dreamerName" required placeholder="e.g. Ravi Sharma">
-            </label>
+            <div class="form-row">
+                <label class="form-field">
+                    Dreamer's name
+                    <input name="dreamerName" required placeholder="e.g. Ravi Sharma">
+                </label>
+
+                <label class="form-field">
+                    Dreamer's email (they log in with it)
+                    <input name="dreamerEmail" type="email" required placeholder="ravi@example.com">
+                </label>
+            </div>
 
             <label class="form-field">
                 Location
@@ -208,6 +215,7 @@
     </template>
 
     <script src="common.js"></script>
+    <script type="module" src="cloud.js"></script>
     <script src="architect.js"></script>
 
 </body>

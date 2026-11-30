@@ -32,6 +32,11 @@
         #loginForm {
             text-align: left;
         }
+
+        .login-buttons {
+            display: flex;
+            gap: 12px;
+        }
     </style>
 </head>
 <body>
@@ -39,39 +44,76 @@
     <main class="welcome">
         <h1>Welcome to Nirman</h1>
 
-        <button class="button button-light" disabled>
-            Login with Google (coming soon)
-        </button>
+        <button class="button button-light" id="googleButton">Login with Google</button>
 
-        <p class="or-line">or</p>
+        <p class="or-line">or use email</p>
 
         <form id="loginForm">
             <label class="form-field">
-                Your name
-                <input id="nameInput" required placeholder="e.g. Ravi Sharma">
+                Your name (only when creating an account)
+                <input id="nameInput" placeholder="e.g. Ravi Sharma">
             </label>
 
             <label class="form-field">
-                Email (optional)
-                <input id="emailInput" type="email" placeholder="ravi@example.com">
+                Email
+                <input id="emailInput" type="email" required placeholder="ravi@example.com">
             </label>
 
-            <button class="button" type="submit">Continue</button>
+            <label class="form-field">
+                Password
+                <input id="passwordInput" type="password" required minlength="6" placeholder="At least 6 characters">
+            </label>
+
+            <div class="login-buttons">
+                <button class="button" type="submit" value="login">Log in</button>
+                <button class="button button-light" type="submit" value="signup">Create account</button>
+            </div>
+
+            <p class="hint" id="loginMessage"></p>
         </form>
     </main>
 
     <script src="common.js"></script>
+    <script type="module" src="cloud.js"></script>
     <script>
+        const loginMessage = document.getElementById("loginMessage");
+
+        const ERRORS = {
+            "auth/invalid-credential": "Wrong email or password.",
+            "auth/email-already-in-use": "This email already has an account. Click \"Log in\".",
+            "auth/weak-password": "The password needs at least 6 characters.",
+            "auth/operation-not-allowed": "Email login is not switched on in Firebase yet.",
+            "auth/popup-closed-by-user": "The Google window was closed before logging in."
+        };
+
+        const goHome = user => location.href = user.role ? homePageFor(user) : "role.html";
+
+        async function tryLogin(login) {
+            loginMessage.textContent = "Logging in...";
+            await cloudReady;
+
+            try {
+                goHome(await login());
+            } catch (error) {
+                loginMessage.textContent = ERRORS[error.code] || error.message;
+            }
+        }
+
+        cloudReady.then(() => cloud.user && goHome(cloud.user));
+
+        document.getElementById("googleButton").addEventListener("click", () => tryLogin(() => cloud.signInWithGoogle()));
+
         document.getElementById("loginForm").addEventListener("submit", event => {
             event.preventDefault();
 
-            saveUser({
-                name: document.getElementById("nameInput").value.trim(),
-                email: document.getElementById("emailInput").value.trim(),
-                role: null
-            });
+            const name = document.getElementById("nameInput").value.trim();
+            const email = document.getElementById("emailInput").value.trim();
+            const password = document.getElementById("passwordInput").value;
 
-            location.href = "role.html";
+            if (event.submitter.value === "login") return tryLogin(() => cloud.signInWithEmail(email, password));
+            if (!name) return loginMessage.textContent = "Type your name to create an account.";
+
+            tryLogin(() => cloud.signUpWithEmail(name, email, password));
         });
     </script>
 

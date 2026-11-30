@@ -1,12 +1,13 @@
-const project = openHouse.project;
 const messageList = document.getElementById("messageList");
 const chatInput = document.getElementById("chatInput");
-const SOLO_CHAT_KEY = `${openHouse.storageKey}_chat`;
 const NIRMAN_HELP = "I can:\n" +
     "• make a room bigger or smaller: \"make bedroom 1 bigger\", \"make the kitchen 2 ft wider\"\n" +
     "• open or close a door: \"close the main door\"\n" +
     "• check the rules: \"check the rules\"\n" +
     "• tell you what changed: \"what changed?\"";
+
+let project = null;
+let chatMessages = [];
 
 function showTopBar() {
     const modeBadge = document.getElementById("modeBadge");
@@ -30,28 +31,16 @@ function showTopBar() {
     }
 }
 
-function getChatMessages() {
-    return project
-        ? findProject(project.id).messages
-        : readJSON(localStorage, SOLO_CHAT_KEY, []);
-}
-
 function sendChatMessage(from, name, text) {
-    if (project) {
-        addMessage(project.id, from, name, text);
-    } else {
-        const messages = [...getChatMessages(), { from, name, text, time: new Date().toISOString() }];
-        localStorage.setItem(SOLO_CHAT_KEY, JSON.stringify(messages));
-    }
-
-    refreshChat();
+    if (project) addMessage(project.id, from, name, text);
+    else cloud.pushToList(openHouse.path, "chat", newMessage(from, name, text));
 }
 
 const nirmanSays = text => sendChatMessage("nirman", "Nirman", text);
 
-function refreshChat() {
-    showMessages(messageList, getChatMessages(), user.role);
-    if (project) markProjectSeen(project.id, user.role);
+function showChat(messages) {
+    chatMessages = messages || [];
+    showMessages(messageList, chatMessages, user.role);
 }
 
 function answer(text) {
@@ -186,11 +175,36 @@ function showNoPlan() {
     noPlanText.textContent = "Pick a starting plan for this project:";
 
     for (const design of DESIGNS) {
-        document.getElementById("planChoices").appendChild(makeDesignCard(design, "Use this plan", () => {
-            updateProject(project.id, item => item.designId = design.id);
-            addMessage(project.id, "nirman", "Nirman", `${user.name} added the plan "${design.name}".`);
+        document.getElementById("planChoices").appendChild(makeDesignCard(design, "Use this plan", async () => {
+            await Promise.all([
+                cloud.saveDoc(`projects/${project.id}`, { designId: design.id }),
+                addMessage(project.id, "nirman", "Nirman", `${user.name} added the plan "${design.name}".`)
+            ]);
             location.reload();
         }));
+    }
+}
+
+function startChat() {
+    project = openHouse.project;
+    showTopBar();
+
+    if (project) {
+        if (!openHouse.design) showNoPlan();
+
+        cloud.watchDoc(`projects/${project.id}`, data => {
+            if (!openHouse.design && data.designId) return location.reload();
+            showChat(data.messages);
+            markProjectSeen({ id: project.id, ...data });
+        });
+    } else {
+        cloud.watchDoc(openHouse.path, data => showChat(data?.chat));
+
+        cloud.getDoc(openHouse.path).then(data => {
+            if (!data?.chat?.length) {
+                nirmanSays(`This is the ${openHouse.design.name}. Drag a wall in the 2D plan, walk inside with "Inside View", or ask me. ${NIRMAN_HELP}`);
+            }
+        });
     }
 }
 
@@ -213,29 +227,3 @@ document.getElementById("nirmanLogo").addEventListener("click", () => {
 
     chatInput.focus();
 });
-
-window.addEventListener("storage", event => {
-    if (event.key === PROJECTS_KEY) {
-        if (project && !openHouse.design && findProject(project.id).designId) return location.reload();
-        refreshChat();
-    }
-
-    if (event.key === STORAGE_KEY && event.newValue && house) {
-        house = JSON.parse(event.newValue);
-        window.nirmanHouse = house;
-        render();
-        clearTimeout(saveTimer);
-    }
-
-    if (event.key === HISTORY_STORAGE_KEY) designHistory = loadHistory();
-});
-
-showTopBar();
-
-if (project && !openHouse.design) showNoPlan();
-
-if (!project && getChatMessages().length === 0) {
-    nirmanSays(`This is the ${openHouse.design.name}. Drag a wall in the 2D plan, walk inside with "Inside View", or ask me. ${NIRMAN_HELP}`);
-}
-
-refreshChat();
