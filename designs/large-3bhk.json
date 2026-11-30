@@ -1,0 +1,235 @@
+{
+  "house": {
+    "plot": {
+      "width": 25,
+      "length": 40,
+      "unit": "ft",
+      "roadSide": "front",
+      "setbacks": {
+        "left": 1.5,
+        "right": 1.5,
+        "front": 5,
+        "rear": 3
+      },
+      "coveragePercent": 70
+    },
+    "rooms": [
+      {
+        "id": "hall",
+        "name": "Hall",
+        "type": "living",
+        "x": 1.5,
+        "y": 5,
+        "width": 22,
+        "length": 9,
+        "wet": false,
+        "locked": false
+      },
+      {
+        "id": "bed1",
+        "name": "Bedroom 1",
+        "type": "bedroom",
+        "x": 1.5,
+        "y": 14,
+        "width": 9,
+        "length": 11,
+        "wet": false,
+        "locked": false
+      },
+      {
+        "id": "bed2",
+        "name": "Bedroom 2",
+        "type": "bedroom",
+        "x": 1.5,
+        "y": 25,
+        "width": 9,
+        "length": 12,
+        "wet": false,
+        "locked": false
+      },
+      {
+        "id": "pass1",
+        "name": "Passage",
+        "type": "passage",
+        "x": 10.5,
+        "y": 14,
+        "width": 3,
+        "length": 23,
+        "wet": false,
+        "locked": false
+      },
+      {
+        "id": "bed3",
+        "name": "Bedroom 3",
+        "type": "bedroom",
+        "x": 13.5,
+        "y": 14,
+        "width": 10,
+        "length": 9,
+        "wet": false,
+        "locked": false
+      },
+      {
+        "id": "kitchen",
+        "name": "Kitchen",
+        "type": "kitchen",
+        "x": 13.5,
+        "y": 23,
+        "width": 10,
+        "length": 7,
+        "wet": true,
+        "locked": false
+      },
+      {
+        "id": "bath1",
+        "name": "Bathroom",
+        "type": "bathroom",
+        "x": 13.5,
+        "y": 32,
+        "width": 10,
+        "length": 5,
+        "wet": true,
+        "locked": true
+      }
+    ],
+    "fixtures": [
+      {
+        "id": "shaft1",
+        "type": "shaft",
+        "x": 13.5,
+        "y": 30,
+        "width": 2,
+        "length": 2,
+        "locked": true
+      }
+    ],
+    "doors": [
+      {
+        "id": "mainDoor",
+        "roomId": "hall",
+        "wall": "bottom",
+        "offset": 9.5,
+        "width": 3,
+        "hinge": "start",
+        "isOpen": false,
+        "color": "#D69E36"
+      },
+      {
+        "id": "bed1Door",
+        "roomId": "bed1",
+        "wall": "right",
+        "offset": 4,
+        "width": 3,
+        "hinge": "start",
+        "isOpen": true,
+        "color": "#2878D0"
+      },
+      {
+        "id": "bed2Door",
+        "roomId": "bed2",
+        "wall": "right",
+        "offset": 4,
+        "width": 3,
+        "hinge": "start",
+        "isOpen": true,
+        "color": "#269B70"
+      },
+      {
+        "id": "bed3Door",
+        "roomId": "bed3",
+        "wall": "left",
+        "offset": 3,
+        "width": 3,
+        "hinge": "start",
+        "isOpen": true,
+        "color": "#C0392B"
+      },
+      {
+        "id": "kitchenDoor",
+        "roomId": "kitchen",
+        "wall": "left",
+        "offset": 2,
+        "width": 3,
+        "hinge": "start",
+        "isOpen": true,
+        "color": "#9B59B6"
+      },
+      {
+        "id": "bath1Door",
+        "roomId": "bath1",
+        "wall": "left",
+        "offset": 1.5,
+        "width": 2.5,
+        "hinge": "start",
+        "isOpen": true,
+        "color": "#E67E22"
+      }
+    ],
+    "wallOpenings": [
+      {
+        "id": "hallPassageOpening",
+        "roomId": "hall",
+        "wall": "top",
+        "offset": 9,
+        "width": 3,
+        "height": 10
+      }
+    ],
+    "windows": [
+      {
+        "id": "hallWindow",
+        "roomId": "hall",
+        "wall": "left",
+        "offset": 2.5,
+        "width": 4,
+        "height": 4,
+        "sillHeight": 3
+      },
+      {
+        "id": "bed1Window",
+        "roomId": "bed1",
+        "wall": "left",
+        "offset": 3,
+        "width": 4,
+        "height": 4,
+        "sillHeight": 3
+      },
+      {
+        "id": "bed2Window",
+        "roomId": "bed2",
+        "wall": "left",
+        "offset": 4,
+        "width": 4,
+        "height": 4,
+        "sillHeight": 3
+      },
+      {
+        "id": "bed3Window",
+        "roomId": "bed3",
+        "wall": "right",
+        "offset": 2.5,
+        "width": 4,
+        "height": 4,
+        "sillHeight": 3
+      },
+      {
+        "id": "kitchenWindow",
+        "roomId": "kitchen",
+        "wall": "right",
+        "offset": 2,
+        "width": 3,
+        "height": 4,
+        "sillHeight": 3
+      },
+      {
+        "id": "bathWindow",
+        "roomId": "bath1",
+        "wall": "right",
+        "offset": 1.5,
+        "width": 2,
+        "height": 3,
+        "sillHeight": 4
+      }
+    ]
+  }
+}

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nirman – Architect</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="app.css">
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .architect-layout {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            border-top: 1px solid var(--border);
+        }
+
+        /* LEFT: create project + old projects */
+        .sidebar {
+            width: 280px;
+            flex-shrink: 0;
+            overflow-y: auto;
+            padding: 20px;
+            border-right: 1px solid var(--border);
+        }
+
+        .sidebar .button {
+            width: 100%;
+        }
+
+        .sidebar h2 {
+            margin: 28px 0 8px;
+            font-size: 13px;
+            letter-spacing: 1px;
+            color: var(--text-light);
+        }
+
+        .project-item {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 6px;
+            border: none;
+            border-radius: 8px;
+            background: none;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .project-item:hover,
+        .project-item.active {
+            background: var(--background-soft);
+        }
+
+        .project-item strong {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .project-item small {
+            color: var(--text-light);
+        }
+
+        /* RIGHT: empty, the form, or a project's chat */
+        .main-area {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .empty-area {
+            margin: auto;
+        }
+
+        .create-form {
+            max-width: 640px;
+            padding: 24px 32px;
+            overflow-y: auto;
+        }
+
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .chat-header h2 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .main-area .messages {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="page-top">
+        <h1 id="greeting">Welcome architect to Nirman</h1>
+
+        <div class="top-right">
+            <div class="top-actions">
+                <button class="link-button" id="logoutButton">Log out</button>
+            </div>
+            <button class="nirman-logo" id="nirmanLogo" title="Tap to talk to Nirman">N</button>
+        </div>
+    </header>
+
+    <div class="architect-layout">
+
+        <aside class="sidebar">
+            <button class="button" id="createProjectButton">+ Create project</button>
+
+            <h2>OLD PROJECTS</h2>
+            <div id="projectList"></div>
+        </aside>
+
+        <!-- Filled by architect.js with one of the templates below -->
+        <main class="main-area" id="mainArea"></main>
+
+    </div>
+
+    <!-- Shown before anything is picked -->
+    <template id="emptyTemplate">
+        <p class="hint empty-area">
+            Create a project, or pick an old one to see its chat.
+            Tap the N to talk to Nirman.
+        </p>
+    </template>
+
+    <!-- CREATE PROJECT form -->
+    <template id="createFormTemplate">
+        <form class="create-form" id="createForm">
+            <h2>Create a project</h2>
+
+            <label class="form-field">
+                Project name
+                <input name="name" required placeholder="e.g. Sharma House">
+            </label>
+
+            <label class="form-field">
+                Dreamer's name (the family member who will log in with this name)
+                <input name="dreamerName" required placeholder="e.g. Ravi Sharma">
+            </label>
+
+            <label class="form-field">
+                Location
+                <input name="location" required placeholder="e.g. Jaipur, Rajasthan">
+            </label>
+
+            <div class="form-row">
+                <label class="form-field">
+                    Plot width (ft)
+                    <input name="plotWidth" type="number" min="10" step="0.5" required>
+                </label>
+
+                <label class="form-field">
+                    Plot length (ft)
+                    <input name="plotLength" type="number" min="10" step="0.5" required>
+                </label>
+
+                <label class="form-field">
+                    Bedrooms
+                    <input name="bedrooms" type="number" min="1" max="6" required>
+                </label>
+            </div>
+
+            <label class="form-field">
+                Budget (optional)
+                <input name="budget" placeholder="e.g. 40 lakh">
+            </label>
+
+            <label class="form-field">
+                Starting plan
+                <select name="designId" id="designSelect"></select>
+            </label>
+
+            <label class="form-field">
+                Notes (optional)
+                <textarea name="notes" rows="3" placeholder="e.g. Grandmother needs a ground floor bedroom"></textarea>
+            </label>
+
+            <button class="button" type="submit">Create and send request</button>
+        </form>
+    </template>
+
+    <!-- One project's chat (or the chat with Nirman) -->
+    <template id="chatTemplate">
+        <div class="chat-header">
+            <div>
+                <h2 id="chatTitle"></h2>
+                <span class="hint" id="chatSubtitle"></span>
+            </div>
+            <a class="button" id="openProjectButton">Open project</a>
+        </div>
+
+        <div class="messages" id="messageList"
+             title="Double-click to open the full project"></div>
+
+        <form class="chat-form" id="chatForm">
+            <input id="chatInput" placeholder="Type a message" autocomplete="off">
+            <button class="button" type="submit">Send</button>
+        </form>
+    </template>
+
+    <script src="common.js"></script>
+    <script src="architect.js"></script>
+
+</body>
+</html>
