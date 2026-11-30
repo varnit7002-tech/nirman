@@ -279,7 +279,7 @@ function resizeRoom(room, amount, walls) {
         .join("");
 
     nirmanSays(`Done! ${changes.join("; ")}.${partly} ` +
-        "The 2D plan, the 3D house and the rules check are updated." +
+        "The 2D plan and the 3D house are updated." +
         warnings);
 }
 
@@ -407,7 +407,6 @@ window.addEventListener("storage", event => {
 
     if (event.key === HISTORY_STORAGE_KEY) {
         designHistory = loadHistory();
-        showHistory();
     }
 });
 

@@ -1,6 +1,4 @@
 const svg = document.getElementById("plan");
-const roomRows = document.getElementById("roomRows");
-const totalRoomArea = document.getElementById("totalRoomArea");
 
 let selectionID = null;
 let dragging = null;
@@ -781,14 +779,6 @@ addOpeningButton.addEventListener("click", () => {
     render();
 });
 
-
-if (svg.parentElement) {
-    svg.insertAdjacentElement("afterend", planMessage);
-    planMessage.insertAdjacentElement("afterend", roomEditor);
-    roomEditor.insertAdjacentElement("afterend", windowEditor);
-    windowEditor.insertAdjacentElement("afterend", wallOpeningEditor);
-    wallOpeningEditor.insertAdjacentElement("afterend", planControls);
-}
 
 // ==========================================
 // WINDOW EDITOR UPDATE
@@ -1743,36 +1733,6 @@ function drawWallOpening(opening) {
 // ROOM INFORMATION
 // ==========================================
 
-function updateRoomInfo() {
-    roomRows.replaceChildren();
-
-    for (const room of house.rooms) {
-        const row = document.createElement("tr");
-
-        const values = [
-            room.name,
-            `${formatNumber(room.width)} ft`,
-            `${formatNumber(room.length)} ft`,
-            `${formatNumber(room.width * room.length)} sq ft`
-        ];
-
-        for (const value of values) {
-            const cell = document.createElement("td");
-
-            cell.textContent = value;
-
-            row.appendChild(cell);
-        }
-
-        roomRows.appendChild(row);
-    }
-
-    totalRoomArea.textContent = formatNumber(
-        getTotalRoomArea(house)
-    );
-
-    updateRulesCheck();
-}
 
 // ==========================================
 // RULES CHECK (live, recalculated on every render)
@@ -1850,22 +1810,6 @@ function getRulesResults() {
     return results;
 }
 
-function updateRulesCheck() {
-    const rulesList = document.getElementById("rulesCheck");
-
-    if (!rulesList) return;
-
-    rulesList.replaceChildren();
-
-    for (const result of getRulesResults()) {
-        const item = document.createElement("li");
-
-        item.textContent = `${result.ok ? "✅" : "⚠️"} ${result.text}`;
-        item.style.color = result.ok ? "#166534" : "#b45309";
-
-        rulesList.appendChild(item);
-    }
-}
 
 // ==========================================
 // MAIN RENDER FUNCTION
@@ -1999,8 +1943,6 @@ function render() {
         drawWindow(windowData);
     }
 
-    updateRoomInfo();
-
     updateWindowEditor();
     updateRoomEditor();
 
@@ -2104,7 +2046,6 @@ function loadHouse() {
             autosaveEnabled = true;
 
             render();
-            showHistory();
 
             updateSaveStatus(
                 "Design ready",
@@ -2114,8 +2055,10 @@ function loadHouse() {
         .catch(error => {
             console.error(error);
 
-            roomRows.textContent =
-                "Unable to load the floor plan.";
+            svg.insertAdjacentText(
+                "afterend",
+                "Unable to load the floor plan."
+            );
 
             updateSaveStatus(
                 "Unable to load design",
