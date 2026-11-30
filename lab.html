@@ -61,13 +61,22 @@
 
     <script src="common.js"></script>
     <script>
-        const user = requireUser();
-        const openHouse = getOpenHouse();
+        let user = null;
+        let openHouse = null;
     </script>
     <script src="house.js"></script>
     <script src="history.js"></script>
     <script src="draw.js"></script>
     <script src="chat.js"></script>
+    <script>
+        requireUser().then(async loggedIn => {
+            user = loggedIn;
+            openHouse = await getOpenHouse(user);
+            startChat();
+            if (openHouse.design) loadHouse();
+        });
+    </script>
+    <script type="module" src="cloud.js"></script>
     <script type="module" src="threeD.js"></script>
 
 </body>

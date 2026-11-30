@@ -77,18 +77,17 @@
     </main>
 
     <script src="common.js"></script>
+    <script type="module" src="cloud.js"></script>
     <script>
-        const user = getUser();
-
-        if (!user) {
-            location.href = "index.html";
-        }
+        cloudReady.then(() => {
+            if (!cloud.user) location.href = "index.html";
+        });
 
         for (const card of document.querySelectorAll(".role-card")) {
-            card.addEventListener("click", () => {
-                user.role = card.dataset.role;
-                saveUser(user);
-                location.href = homePageFor(user);
+            card.addEventListener("click", async () => {
+                await cloudReady;
+                await cloud.saveUser({ role: card.dataset.role });
+                location.href = homePageFor(cloud.user);
             });
         }
     </script>

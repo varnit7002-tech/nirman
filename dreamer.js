@@ -1,18 +1,15 @@
-const user = requireUser("dreamer");
 const messageList = document.getElementById("messageList");
 const chatInput = document.getElementById("chatInput");
 const requestsDropdown = document.getElementById("requestsDropdown");
 const moreDropdown = document.getElementById("moreDropdown");
-const CHAT_KEY = `nirman_dreamer_chat_${user.name.trim().toLowerCase()}`;
 const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5 };
 
-let conversation = readJSON(localStorage, CHAT_KEY, { messages: [], plotWidth: null, plotLength: null, bedrooms: null, designIds: [] });
-
-document.getElementById("greeting").textContent = `Hey ${user.name}, welcome to Nirman`;
+let user = null;
+let conversation = null;
 
 function say(from, text) {
-    conversation.messages.push({ from, name: from === "nirman" ? "Nirman" : user.name, text, time: new Date().toISOString() });
-    localStorage.setItem(CHAT_KEY, JSON.stringify(conversation));
+    conversation.messages.push(newMessage(from, from === "nirman" ? "Nirman" : user.name, text));
+    cloud.saveUser({ dreamerChat: conversation });
     showMessages(messageList, conversation.messages, "dreamer");
 }
 
@@ -80,21 +77,22 @@ function showDesignCards() {
         makeDesignCard(findDesign(id), "Explore on my own", () => location.href = `lab.html?design=${id}`)));
 }
 
-function answerRequest(project, accepted) {
-    updateProject(project.id, item => item.status = accepted ? "accepted" : "declined");
-    addMessage(project.id, "nirman", "Nirman", accepted
-        ? `${user.name} accepted. Welcome to "${project.name}"! Talk here, and call me by name ("Nirman, ...") to change the plan.`
-        : `${user.name} declined the request.`);
+async function answerRequest(project, accepted) {
+    await Promise.all([
+        cloud.saveDoc(`projects/${project.id}`, { status: accepted ? "accepted" : "declined", dreamerUid: user.uid }),
+        addMessage(project.id, "nirman", "Nirman", accepted
+            ? `${user.name} accepted. Welcome to "${project.name}"! Talk here, and call me by name ("Nirman, ...") to change the plan.`
+            : `${user.name} declined the request.`)
+    ]);
 
     if (accepted) location.href = `lab.html?project=${project.id}`;
-    else showProjects();
 }
 
-function showProjects() {
-    const projects = getProjects().filter(project => sameName(project.dreamerName, user.name));
+function showProjects(allProjects) {
+    const projects = allProjects.filter(project => project.dreamerEmail === user.email);
     const waiting = projects.filter(project => project.status === "requested");
     const shared = projects.filter(project => project.status === "accepted");
-    const unread = shared.reduce((total, project) => total + countUnread(project, "dreamer"), 0);
+    const unread = shared.reduce((total, project) => total + countUnread(project), 0);
 
     document.getElementById("requestsBadge").textContent = waiting.length + unread || "";
 
@@ -113,7 +111,7 @@ function showProjects() {
 
     document.getElementById("projectsSection").hidden = shared.length === 0;
     document.getElementById("projectGrid").replaceChildren(...shared.map(project => {
-        const count = countUnread(project, "dreamer");
+        const count = countUnread(project);
         const card = makeElement("article", "design-card project-card");
         const details = makeElement("div");
 
@@ -153,14 +151,16 @@ document.getElementById("chatForm").addEventListener("submit", event => {
     answer(text);
 });
 
-window.addEventListener("storage", event => {
-    if (event.key === PROJECTS_KEY) showProjects();
+requireUser("dreamer").then(loggedIn => {
+    user = loggedIn;
+    conversation = user.dreamerChat || { messages: [], plotWidth: null, plotLength: null, bedrooms: null, designIds: [] };
+    document.getElementById("greeting").textContent = `Hey ${user.name}, welcome to Nirman`;
+
+    if (conversation.messages.length > 0) {
+        document.getElementById("chatSection").hidden = false;
+        showMessages(messageList, conversation.messages, "dreamer");
+    }
+
+    showDesignCards();
+    cloud.watchMyProjects(showProjects);
 });
-
-if (conversation.messages.length > 0) {
-    document.getElementById("chatSection").hidden = false;
-    showMessages(messageList, conversation.messages, "dreamer");
-}
-
-showDesignCards();
-showProjects();
