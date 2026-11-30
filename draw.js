@@ -33,7 +33,8 @@ const EPSILON = 0.001;
 // AUTO SAVE VARIABLES
 // ==========================================
 
-const STORAGE_KEY = "nirman_saved_house";
+// Every project and design saves its own copy (see getOpenHouse in common.js).
+const STORAGE_KEY = openHouse.storageKey;
 
 let originalHouse = null;
 let autosaveTimer = null;
@@ -1873,6 +1874,12 @@ function updateRulesCheck() {
 function render() {
     svg.replaceChildren();
 
+    // Plots have different sizes, so the drawing area follows the plot.
+    svg.setAttribute(
+        "viewBox",
+        `0 0 ${house.plot.width} ${house.plot.length}`
+    );
+
     drawRect(
         0,
         0,
@@ -2074,43 +2081,50 @@ svg.addEventListener("pointerup", finishEditing);
 svg.addEventListener("pointercancel", finishEditing);
 
 
-fetch("nirman_house_model.json")
-    .then(response => {
-        if (!response.ok) {
-            throw new Error("Unable to load JSON");
-        }
+function loadHouse() {
+    fetch(openHouse.design.file)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Unable to load JSON");
+            }
 
-        return response.json();
-    })
-    .then(data => {
-        // Preserve the original JSON design.
-        originalHouse = cloneHouse(data.house);
+            return response.json();
+        })
+        .then(data => {
+            // Preserve the original JSON design.
+            originalHouse = cloneHouse(data.house);
 
-        // Restore saved design if one exists.
-        house = loadSavedHouse(originalHouse);
+            // Restore saved design if one exists.
+            house = loadSavedHouse(originalHouse);
 
-        window.nirmanHouse = house;
-        refreshOpeningRoomOptions();
+            window.nirmanHouse = house;
+            refreshOpeningRoomOptions();
 
-        // Enable auto-save after loading is complete.
-        autosaveEnabled = true;
+            // Enable auto-save after loading is complete.
+            autosaveEnabled = true;
 
-        render();
-        showHistory();
+            render();
+            showHistory();
 
-        updateSaveStatus(
-            "Design ready",
-            "green"
-        );
-    })
-    .catch(error => {
-        console.error(error);
+            updateSaveStatus(
+                "Design ready",
+                "green"
+            );
+        })
+        .catch(error => {
+            console.error(error);
 
-        roomRows.textContent =
-            "Unable to load the floor plan.";
+            roomRows.textContent =
+                "Unable to load the floor plan.";
 
-        updateSaveStatus(
-            "Unable to load design",
-            "red"
-        );
-    });
+            updateSaveStatus(
+                "Unable to load design",
+                "red"
+            );
+        });
+}
+
+// A project can start with no plan yet; chat.js shows that case.
+if (openHouse.design) {
+    loadHouse();
+}

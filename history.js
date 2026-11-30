@@ -1,11 +1,12 @@
 // ==========================================
 // DESIGN HISTORY
 // Keeps a simple list of every change made to the house, newest first:
-//   "3:42 pm · You · Resized rooms · Bedroom 1: 9 × 9.5 → 8 × 9.5 ft"
+//   "Resized rooms · Ravi (Dreamer) · 3:42 pm · Bedroom 1: 9 × 9.5 → 8 × 9.5 ft"
 // The list is saved in the browser, so it survives a page reload.
 // ==========================================
 
-const HISTORY_STORAGE_KEY = "nirman_design_history";
+// Each house (project or design) has its own history.
+const HISTORY_STORAGE_KEY = `${openHouse.storageKey}_history`;
 const MAX_HISTORY_ENTRIES = 100;
 
 let designHistory = loadHistory();
@@ -35,12 +36,11 @@ function saveHistory() {
 
 // action:  short title, e.g. "Resized rooms"
 // changes: list of details, e.g. ["Bedroom 1: 9 × 9.5 → 8 × 9.5 ft"]
-function addHistoryEntry(action, changes = []) {
+// by:      who made the change, e.g. "Ravi (Dreamer)"
+function addHistoryEntry(action, changes = [], by = describeUser(user)) {
     const entry = {
         time: new Date().toISOString(),
-        // Roles (Architect / Dreamer) are not built yet, so every
-        // change is made by "You" for now.
-        by: "You",
+        by,
         action,
         changes
     };
