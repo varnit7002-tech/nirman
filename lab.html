@@ -25,6 +25,12 @@
         <span class="hint" id="userLabel"></span>
     </header>
 
+    <nav id="panelTabs">
+        <button data-show="plan" class="active">📐 2D plan</button>
+        <button data-show="chat">💬 Chat</button>
+        <button data-show="3d">🏠 3D</button>
+    </nav>
+
     <div id="workspace">
 
         <div id="twoDPanel">
@@ -98,6 +104,17 @@
                 <div id="cameraControls">
                     <button id="outsideViewBtn" class="active">Outside View</button>
                     <button id="insideViewBtn">Inside View</button>
+                    <button class="toggle" id="furnitureToggle">🛋 Furniture</button>
+                    <button class="toggle" id="roofToggle">🏠 Roof</button>
+                    <button class="toggle" id="labelsToggle">🏷 Labels</button>
+                </div>
+
+                <div id="touchPad" hidden>
+                    <button data-move="forward">▲</button>
+                    <button data-move="left">◀</button>
+                    <button data-move="backward">▼</button>
+                    <button data-move="right">▶</button>
+                    <span>Drag to look around</span>
                 </div>
             </div>
         </div>

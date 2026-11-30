@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
+import { planFurniture, furnitureBoxes } from "./furniture.js";
 
 const WALL_HEIGHT = 10;
 const WALL_THICKNESS = 0.2;
@@ -23,28 +24,119 @@ const KEYS = {
 const container = document.getElementById("threeView");
 const outsideButton = document.getElementById("outsideViewBtn");
 const insideButton = document.getElementById("insideViewBtn");
+const touchPad = document.getElementById("touchPad");
+const isTouchScreen = window.matchMedia("(pointer: coarse)").matches;
+const show = { furniture: true, roof: false, labels: true };
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#eeeeee");
+scene.background = new THREE.Color("#cfe8ff");
 
 const camera = new THREE.PerspectiveCamera(70, container.clientWidth / container.clientHeight, 0.1, 1000);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(container.clientWidth, container.clientHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
 
-const sun = new THREE.DirectionalLight(0xffffff, 2);
-sun.position.set(30, 60, 20);
-scene.add(new THREE.AmbientLight(0xffffff, 1.5), sun);
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(40, 70, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8fbf6a, 1.4), sun, sun.target);
+
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: "#8fbf6a", roughness: 1 }));
+grass.rotation.x = -Math.PI / 2;
+grass.position.y = -0.25;
+grass.receiveShadow = true;
+scene.add(grass);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 
 const walker = new PointerLockControls(camera, renderer.domElement);
 const houseGroup = new THREE.Group();
-scene.add(houseGroup);
+const labelGroup = new THREE.Group();
+scene.add(houseGroup, labelGroup);
+let lastSelected = null;
 
 const material = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
+
+function makeTexture(paint) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    paint(canvas.getContext("2d"));
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+}
+
+const FLOOR_TEXTURES = {
+    wood: makeTexture(context => {
+        context.fillStyle = "#c08a5a";
+        context.fillRect(0, 0, 128, 128);
+        for (let y = 0; y < 128; y += 16) {
+            context.fillStyle = y % 32 ? "#b47d4e" : "#c99566";
+            context.fillRect(0, y, 128, 15);
+            context.fillStyle = "#8a5a33";
+            context.fillRect((y * 37) % 128, y, 2, 15);
+        }
+    }),
+    tiles: makeTexture(context => {
+        context.fillStyle = "#e8ecef";
+        context.fillRect(0, 0, 128, 128);
+        context.strokeStyle = "#a8b0b8";
+        context.lineWidth = 2;
+        for (let i = 0; i <= 128; i += 32) {
+            context.beginPath(); context.moveTo(i, 0); context.lineTo(i, 128); context.stroke();
+            context.beginPath(); context.moveTo(0, i); context.lineTo(128, i); context.stroke();
+        }
+    }),
+    stone: makeTexture(context => {
+        context.fillStyle = "#e9e2d3";
+        context.fillRect(0, 0, 128, 128);
+        context.strokeStyle = "#d4c9b3";
+        context.lineWidth = 1.5;
+        for (const [x1, y1, x2, y2] of [[0, 30, 128, 70], [20, 128, 90, 0], [0, 100, 128, 110]]) {
+            context.beginPath(); context.moveTo(x1, y1); context.lineTo(x2, y2); context.stroke();
+        }
+    })
+};
+const FLOOR_FOR_TYPE = { bedroom: "wood", study: "wood", living: "stone", passage: "stone", kitchen: "tiles", bathroom: "tiles" };
+
+function floorMaterial(room, selected) {
+    const texture = FLOOR_TEXTURES[FLOOR_FOR_TYPE[room.type]];
+    if (!texture) return material(selected ? "#4b9cff" : ROOM_COLORS[room.type] || "#ffffff", selected ? { emissive: "#1d4ed8", emissiveIntensity: 0.35 } : {});
+
+    const map = texture.clone();
+    map.repeat.set(room.width / 4, room.length / 4);
+    map.needsUpdate = true;
+    return material(selected ? "#7fb6ff" : "#ffffff", { map, ...(selected ? { emissive: "#1d4ed8", emissiveIntensity: 0.25 } : {}) });
+}
+
+function makeLabel(text) {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    context.font = "bold 44px sans-serif";
+    canvas.width = Math.ceil(context.measureText(text).width) + 40;
+    canvas.height = 72;
+    context.font = "bold 44px sans-serif";
+    context.fillStyle = "rgba(255, 255, 255, 0.92)";
+    context.beginPath();
+    context.roundRect(0, 0, canvas.width, canvas.height, 20);
+    context.fill();
+    context.fillStyle = "#1f2937";
+    context.textBaseline = "middle";
+    context.fillText(text, 20, 38);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false }));
+    sprite.scale.set(canvas.width / 30, canvas.height / 30, 1);
+    sprite.renderOrder = 10;
+    return sprite;
+}
 const wallMaterial = material("#eeeeee");
 const frameMaterial = material("#f5f5f5");
 const glassMaterial = new THREE.MeshPhysicalMaterial({ color: "#83c9e8", transparent: true, opacity: 0.55, roughness: 0.15 });
@@ -56,8 +148,14 @@ let cameraReady = false;
 let pointerDown = null;
 let lastTime = performance.now();
 
+let touchWalking = false;
+let look = null;
+
 function setWalking(on) {
     walking = on;
+    touchWalking = on && isTouchScreen;
+    touchPad.hidden = !touchWalking;
+    labelGroup.visible = show.labels && !on;
     controls.enabled = !on;
     outsideButton.classList.toggle("active", !on);
     insideButton.classList.toggle("active", on);
@@ -68,10 +166,51 @@ insideButton.addEventListener("click", () => {
     if (!house) return;
 
     const room = house.rooms[0];
-    camera.position.set(room.x + room.width / 2, EYE_HEIGHT, house.plot.length - room.y - room.length / 2);
+    const startX = room.x + room.width / 2;
+    const startZ = house.plot.length - room.y - room.length / 2;
+    const free = [0, 1, 2, 3, 4].flatMap(r => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r]])
+        .find(([dx, dz]) => canMoveTo(startX + dx, startZ + dz)) || [0, 0];
+
+    camera.position.set(startX + free[0], EYE_HEIGHT, startZ + free[1]);
+    camera.rotation.set(0, 0, 0, "YXZ");
     setWalking(true);
-    walker.lock();
+    if (!isTouchScreen) walker.lock();
 });
+
+for (const button of touchPad.querySelectorAll("[data-move]")) {
+    const press = on => event => {
+        event.preventDefault();
+        moving[button.dataset.move] = on;
+    };
+    button.addEventListener("pointerdown", press(true));
+    button.addEventListener("pointerup", press(false));
+    button.addEventListener("pointerleave", press(false));
+}
+
+renderer.domElement.addEventListener("pointerdown", event => {
+    if (touchWalking) look = { x: event.clientX, y: event.clientY };
+});
+
+window.addEventListener("pointermove", event => {
+    if (!touchWalking || !look) return;
+
+    camera.rotation.order = "YXZ";
+    camera.rotation.y += (event.clientX - look.x) * 0.006;
+    camera.rotation.x = Math.max(-1.2, Math.min(1.2, camera.rotation.x + (event.clientY - look.y) * 0.006));
+    look = { x: event.clientX, y: event.clientY };
+});
+
+window.addEventListener("pointerup", () => look = null);
+
+for (const name of Object.keys(show)) {
+    const button = document.getElementById(`${name}Toggle`);
+    button.classList.toggle("active", show[name]);
+    button.addEventListener("click", () => {
+        show[name] = !show[name];
+        button.classList.toggle("active", show[name]);
+        if (window.nirmanHouse) update3DHouse(window.nirmanHouse, lastSelected);
+    });
+}
 
 outsideButton.addEventListener("click", () => {
     if (walker.isLocked) walker.unlock();
@@ -117,7 +256,7 @@ function canMoveTo(x, z) {
 }
 
 function walk(delta) {
-    if (!walker.isLocked) return;
+    if (!walker.isLocked && !touchWalking) return;
 
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
@@ -167,6 +306,7 @@ renderer.domElement.addEventListener("click", event => {
 function addBox(width, height, depth, boxMaterial, x, y, z) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), boxMaterial);
     mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
     houseGroup.add(mesh);
     return mesh;
 }
@@ -332,20 +472,35 @@ function update3DHouse(house, selectedRoomId = null) {
     const { width, length } = house.plot;
 
     houseGroup.clear();
+    labelGroup.clear();
     collisionMeshes = [];
+    lastSelected = selectedRoomId;
 
     houseGroup.scale.set(1, 1, -1);
     houseGroup.position.set(0, 0, length);
 
-    addBox(width, 0.2, length, material("#bdbdbd"), width / 2, -0.1, length / 2);
+    addBox(width, 0.2, length, material("#d6d0c4"), width / 2, -0.1, length / 2);
 
     for (const room of house.rooms) {
-        const floorMaterial = room.id === selectedRoomId
-            ? material("#4b9cff", { emissive: "#1d4ed8", emissiveIntensity: 0.35 })
-            : material(ROOM_COLORS[room.type] || "#ffffff");
-
-        const floor = addBox(room.width, 0.12, room.length, floorMaterial, room.x + room.width / 2, 0.06, room.y + room.length / 2);
+        const floor = addBox(room.width, 0.12, room.length, floorMaterial(room, room.id === selectedRoomId), room.x + room.width / 2, 0.06, room.y + room.length / 2);
         floor.userData.roomId = room.id;
+
+        const label = makeLabel(room.name);
+        label.position.set(room.x + room.width / 2, WALL_HEIGHT + 2, length - room.y - room.length / 2);
+        labelGroup.add(label);
+
+        if (show.roof) addBox(room.width + 0.2, 0.4, room.length + 0.2, material("#d6d3d1"), room.x + room.width / 2, WALL_HEIGHT + 0.2, room.y + room.length / 2);
+    }
+
+    labelGroup.visible = show.labels && !walking;
+
+    if (show.furniture) {
+        for (const item of planFurniture(house)) {
+            for (const box of furnitureBoxes(item)) {
+                const mesh = addBox(box.width, box.height, box.length, material(box.color, { roughness: 0.7 }), box.x, box.bottom + box.height / 2 + 0.12, box.y);
+                if (box.bottom < 1) collisionMeshes.push(mesh);
+            }
+        }
     }
 
     for (const area of house.areas || []) {
@@ -370,6 +525,11 @@ function update3DHouse(house, selectedRoomId = null) {
     for (const wall of getWalls(house.rooms)) {
         addWall(wall, house);
     }
+
+    sun.position.set(width / 2 + 40, 70, length / 2 + 30);
+    sun.target.position.set(width / 2, 0, length / 2);
+    Object.assign(sun.shadow.camera, { left: -width, right: width, top: length, bottom: -length, near: 1, far: 200 });
+    sun.shadow.camera.updateProjectionMatrix();
 
     if (!cameraReady) {
         camera.position.set(width * 1.25, length * 0.8, length * 1.25);

@@ -360,6 +360,17 @@ document.getElementById("chatForm").addEventListener("submit", event => {
     if (!project || /\bnirman\b/i.test(text)) answer(text);
 });
 
+document.body.classList.add("show-plan");
+
+for (const tab of document.querySelectorAll("#panelTabs button")) {
+    tab.addEventListener("click", () => {
+        document.body.classList.remove("show-plan", "show-chat", "show-3d");
+        document.body.classList.add(`show-${tab.dataset.show}`);
+        document.querySelectorAll("#panelTabs button").forEach(other => other.classList.toggle("active", other === tab));
+        window.dispatchEvent(new Event("resize"));
+    });
+}
+
 document.getElementById("nirmanLogo").addEventListener("click", () => {
     if (project && !chatInput.value.toLowerCase().startsWith("nirman")) {
         chatInput.value = "Nirman, " + chatInput.value;
