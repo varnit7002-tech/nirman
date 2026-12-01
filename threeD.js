@@ -3,6 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import { planFurniture, furnitureBoxes } from "./furniture.js";
 
+const ROOM_SCALE = 2;
 const WALL_HEIGHT = 10;
 const LEVEL_HEIGHT = 10.5;
 const OUTER_WALL = 0.75;
@@ -63,6 +64,7 @@ scene.add(houseGroup, labelGroup);
 let lastSelected = null;
 let ceilings = [];
 let currentHouse = null;
+let shownHouse = null;
 let buildGroup = null;
 let lastLevel = 0;
 let walkBase = 0;
@@ -186,7 +188,7 @@ function setWalking(on) {
 }
 
 insideButton.addEventListener("click", () => {
-    const house = window.nirmanHouse;
+    const house = shownHouse;
     if (!house) return;
 
     const mainDoor = (house.doors || []).find(door => door.id === "mainDoor" && door.wall === "bottom");
@@ -263,7 +265,7 @@ window.addEventListener("keyup", event => {
 });
 
 function canMoveTo(x, z) {
-    const plot = window.nirmanHouse.plot;
+    const plot = shownHouse.plot;
 
     if (x < PLAYER_RADIUS || z < PLAYER_RADIUS || x > plot.width - PLAYER_RADIUS || z > plot.length - PLAYER_RADIUS) {
         return false;
@@ -605,11 +607,33 @@ function buildLevel(level, index, isTop, hasLevelAbove, selectedRoomId) {
     if (!isTop) collisionMeshes.length = firstCollision;
 }
 
-function update3DHouse(house, selectedRoomId = null, levelIndex = 0) {
-    if (!house) return;
+function scaleBlock(block) {
+    return { ...block, x: block.x * ROOM_SCALE, y: block.y * ROOM_SCALE, width: block.width * ROOM_SCALE, length: block.length * ROOM_SCALE };
+}
 
-    const { width, length } = house.plot;
-    const levels = house.levels || [house];
+function scaleOnWall(item) {
+    return { ...item, offset: (item.offset + item.width / 2) * ROOM_SCALE - item.width / 2 };
+}
+
+function scaleLevel(level) {
+    return {
+        name: level.name,
+        rooms: (level.rooms || []).map(scaleBlock),
+        areas: (level.areas || []).map(scaleBlock),
+        fixtures: (level.fixtures || []).map(scaleBlock),
+        doors: (level.doors || []).map(scaleOnWall),
+        windows: (level.windows || []).map(scaleOnWall),
+        wallOpenings: (level.wallOpenings || []).map(item => ({ ...item, offset: item.offset * ROOM_SCALE, width: item.width * ROOM_SCALE }))
+    };
+}
+
+function update3DHouse(realHouse, selectedRoomId = null, levelIndex = 0) {
+    if (!realHouse) return;
+
+    const plot = { ...realHouse.plot, width: realHouse.plot.width * ROOM_SCALE, length: realHouse.plot.length * ROOM_SCALE };
+    const levels = (realHouse.levels || [realHouse]).map(scaleLevel);
+    const house = { plot };
+    const { width, length } = plot;
     const shown = Math.min(levelIndex, levels.length - 1);
 
     houseGroup.clear();
@@ -619,6 +643,7 @@ function update3DHouse(house, selectedRoomId = null, levelIndex = 0) {
     lastSelected = selectedRoomId;
     lastLevel = shown;
     walkBase = shown * LEVEL_HEIGHT;
+    shownHouse = { plot, ...levels[shown] };
 
     houseGroup.scale.set(1, 1, -1);
     houseGroup.position.set(0, 0, length);
@@ -673,10 +698,11 @@ window.addEventListener("keydown", event => {
 const roomHud = document.getElementById("roomHud");
 
 function showRoomHud() {
-    const house = window.nirmanHouse;
+    const house = shownHouse;
     const x = camera.position.x;
     const y = house ? house.plot.length - camera.position.z : 0;
-    const room = walking && house && house.rooms.find(item => x >= item.x && x <= item.x + item.width && y >= item.y && y <= item.y + item.length);
+    const found = walking && house && house.rooms.find(item => x >= item.x && x <= item.x + item.width && y >= item.y && y <= item.y + item.length);
+    const room = found && (window.nirmanHouse.rooms.find(item => item.id === found.id) || found);
 
     roomHud.hidden = !room;
     if (room) roomHud.textContent = `${room.name} · ${room.width} × ${room.length} ft (${Math.round(room.width * room.length)} sq ft)`;
