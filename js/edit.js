@@ -4,8 +4,8 @@ const NEW_ITEM = {
     window: { width: 4, height: 4, sillHeight: 3 }
 };
 const TOOL_HINTS = {
-    select: "Drag a wall to resize rooms. Drag a door or window to move it. Click a room to select it.",
-    cut: "Draw a line across a room where the new wall should go.",
+    select: "Drag a wall or a corner to resize. Drag a door or window to move it. Hold X and drag a box to make a new room.",
+    cut: "Drag a box over the part of the room that should become a new room.",
     area: "Drag a box inside a room to mark an area, like a pooja ghar or a wardrobe.",
     door: "Click on the wall of a room where the new door should go.",
     window: "Click on the wall of a room where the new window should go.",
@@ -19,6 +19,7 @@ const TYPE_WORDS = [
 const FLOOR_NAMES = ["Ground floor", "First floor", "Second floor", "Third floor"];
 
 let tool = "select";
+let holdingX = false;
 let undoStack = [];
 let itemDrag = null;
 let toolDrag = null;
@@ -27,6 +28,7 @@ const wallLength = (room, wall) => wall === "top" || wall === "bottom" ? room.wi
 const findRoom = id => house.rooms.find(room => room.id === id);
 const typeFromName = name => (TYPE_WORDS.find(([words]) => words.test(name.toLowerCase())) || [null, "other"])[1];
 const titleCase = text => text.trim().replace(/^\w/, letter => letter.toUpperCase());
+const currentTool = () => holdingX ? "cut" : tool;
 const allItems = () => ITEM_LISTS.flatMap(list => (house[list] || []).map(item => ({ item, list })));
 
 function pushUndo(snapshot) {
@@ -101,13 +103,13 @@ function lockedMessage(room) {
     return `🔒 ${room.name} is locked by the architect, so I can't change it.`;
 }
 
-function cutRoom(room, axis, at, name, by) {
+function cutRoom(room, axis, at, name, by, newSide) {
     if (room.locked) return lockedMessage(room);
 
     const size = axis === "x" ? "width" : "length";
     const firstPart = snap(at) - room[axis];
     const secondPart = room[size] - firstPart;
-    const newFirst = firstPart < secondPart;
+    const newFirst = newSide ? newSide === "first" : firstPart < secondPart;
     const newSize = newFirst ? firstPart : secondPart;
     const keptSize = room[size] - newSize;
     const newName = titleCase(name || "New room");
@@ -135,6 +137,78 @@ function cutRoom(room, axis, at, name, by) {
     selectionID = part.id;
     finishChange("Cut a room", [`${room.name} → ${room.name} + ${part.name} (${describeSize(part.width, part.length)} ft)`], by);
     return `Done! I cut ${room.name} and made ${part.name} (${describeSize(part.width, part.length)} ft) with a door into it.`;
+}
+
+function cutRegion(room, region, name, by) {
+    if (room.locked) return lockedMessage(room);
+
+    const [alongX, alongY] = ["x", "y"].map(axis => {
+        const size = axis === "x" ? "width" : "length";
+        const [start, end, roomStart, roomEnd] = [region[axis], region[axis] + region[size], room[axis], room[axis] + room[size]];
+        if (start <= roomStart + 1 && end >= roomEnd - 1) return null;
+        return start - roomStart <= roomEnd - end ? { axis, at: snap(end), side: "first" } : { axis, at: snap(start), side: "second" };
+    });
+
+    if (!alongX && !alongY) return "That box covers the whole room. Drag a smaller box.";
+    if (!alongX || !alongY) {
+        const cut = alongX || alongY;
+        return cutRoom(room, cut.axis, cut.at, name, by, cut.side);
+    }
+
+    return cutCorner(room, alongX, alongY, name, by);
+}
+
+function cutCorner(room, alongX, alongY, name, by) {
+    const newName = titleCase(name || "New room");
+    const newType = typeFromName(newName);
+    const left = alongX.side === "first";
+    const bottom = alongY.side === "first";
+    const width = left ? alongX.at - room.x : room.x + room.width - alongX.at;
+    const length = bottom ? alongY.at - room.y : room.y + room.length - alongY.at;
+    const part = { x: left ? room.x : alongX.at, y: bottom ? room.y : alongY.at, width, length };
+
+    const options = [
+        {
+            kept: { y: bottom ? room.y + length : room.y, length: room.length - length },
+            rest: { x: left ? room.x + width : room.x, y: part.y, width: room.width - width, length },
+            opening: bottom ? "top" : "bottom",
+            door: left ? "right" : "left",
+            keptSize: room.length - length
+        },
+        {
+            kept: { x: left ? room.x + width : room.x, width: room.width - width },
+            rest: { x: part.x, y: bottom ? room.y + length : room.y, width, length: room.length - length },
+            opening: left ? "right" : "left",
+            door: bottom ? "top" : "bottom",
+            keptSize: room.width - width
+        }
+    ];
+
+    const fits = option => option.keptSize >= getMinSize(room) && Math.min(option.rest.width, option.rest.length) >= 3;
+    const option = options.filter(fits).sort((a, b) => b.keptSize - a.keptSize)[0];
+
+    if (Math.min(width, length) < (MIN_SIZE[newType] || 3)) return `${newName} would be only ${formatNumber(Math.min(width, length))} ft wide: it must be at least ${MIN_SIZE[newType] || 3} ft.`;
+    if (!option) return `There is not enough of ${room.name} left around that box. Drag a smaller box or start it from a wall.`;
+
+    rememberForUndo();
+    const saved = rememberItems([room.id]);
+    const id = Date.now();
+    const rest = { ...room, ...option.rest, id: `room${id}`, name: `${room.name} 2`, locked: false };
+    const newRoom = { ...room, ...part, id: `room${id + 1}`, name: newName, type: newType, wet: ["kitchen", "bathroom"].includes(newType), locked: false };
+
+    Object.assign(room, option.kept);
+    house.rooms.push(rest, newRoom);
+    moveItemsTo(saved, [room, rest, newRoom]);
+    moveAreasTo([room, rest, newRoom]);
+
+    house.wallOpenings = house.wallOpenings || [];
+    house.wallOpenings.push({ id: `opening${id}`, roomId: rest.id, wall: option.opening, offset: 0, width: wallLength(rest, option.opening), height: 10 });
+    house.doors = house.doors || [];
+    house.doors.push({ id: `door${id}`, roomId: newRoom.id, wall: option.door, offset: 1, ...NEW_ITEM.door, width: Math.min(3, wallLength(newRoom, option.door) - 1) });
+
+    selectionID = newRoom.id;
+    finishChange("Cut a room", [`${room.name} → ${room.name} + ${newRoom.name} (${describeSize(newRoom.width, newRoom.length)} ft)`], by);
+    return `Done! I made ${newRoom.name} (${describeSize(newRoom.width, newRoom.length)} ft) in ${room.name} with a door into it.`;
 }
 
 function splitRoom(room, by) {
@@ -298,13 +372,14 @@ function removeItem(item, list, by) {
 function useToolOnRoom(event, room) {
     const point = getSVGPoint(event);
     const wall = getWallAtPoint(room, point);
+    const using = currentTool();
 
-    if (tool === "remove") return showToast("Click on a door, window or marked area to remove it.");
+    if (using === "remove") return showToast("Click on a door, window or marked area to remove it.");
 
-    if (tool === "cut" || tool === "area") {
-        if (room.locked && tool === "cut") return showToast(lockedMessage(room));
+    if (using === "cut" || using === "area") {
+        if (room.locked && using === "cut") return showToast(lockedMessage(room));
         event.preventDefault();
-        toolDrag = { room, startX: point.x, startY: point.y, preview: null };
+        toolDrag = { tool: using, room, startX: point.x, startY: point.y, preview: null };
         svg.setPointerCapture(event.pointerId);
         return;
     }
@@ -313,9 +388,10 @@ function useToolOnRoom(event, room) {
 
     const alongX = wall === "top" || wall === "bottom";
     const along = alongX ? point.x - room.x : point.y - svgTop(room);
-    const message = addItem(tool, room, wall, along - NEW_ITEM[tool].width / 2);
+    const message = addItem(using, room, wall, along - NEW_ITEM[using].width / 2);
 
-    if (!message.startsWith("Done")) showToast(message);
+    if (!message.startsWith("Done")) return showToast(message);
+    setTool("select");
 }
 
 function getToolShape(point) {
@@ -323,56 +399,44 @@ function getToolShape(point) {
     const top = svgTop(room);
     const clampX = x => Math.max(room.x, Math.min(room.x + room.width, x));
     const clampY = y => Math.max(top, Math.min(top + room.length, y));
+    const [x1, x2] = [clampX(startX), clampX(point.x)].sort((a, b) => a - b);
+    const [y1, y2] = [clampY(startY), clampY(point.y)].sort((a, b) => a - b);
 
-    if (tool === "area") {
-        const [x1, x2] = [clampX(startX), clampX(point.x)].sort((a, b) => a - b);
-        const [y1, y2] = [clampY(startY), clampY(point.y)].sort((a, b) => a - b);
-        return { x: snap(x1), y: snap(y1), width: snap(x2) - snap(x1), height: snap(y2) - snap(y1) };
-    }
-
-    const across = Math.abs(point.x - startX) >= Math.abs(point.y - startY);
-    return across
-        ? { axis: "y", svgAt: snap(clampY(startY)), x1: room.x, y1: snap(clampY(startY)), x2: room.x + room.width, y2: snap(clampY(startY)) }
-        : { axis: "x", svgAt: snap(clampX(startX)), x1: snap(clampX(startX)), y1: top, x2: snap(clampX(startX)), y2: top + room.length };
+    return { x: snap(x1), y: snap(y1), width: snap(x2) - snap(x1), height: snap(y2) - snap(y1) };
 }
 
 function updateToolDrag(event) {
     const shape = getToolShape(getSVGPoint(event));
+    const color = toolDrag.tool === "area" ? ["rgba(168, 85, 247, 0.2)", "#a855f7"] : ["rgba(220, 38, 38, 0.15)", "#dc2626"];
     toolDrag.preview?.remove();
-
-    toolDrag.preview = tool === "area"
-        ? svgElement("rect", { ...shape, fill: "rgba(168, 85, 247, 0.2)", stroke: "#a855f7", "stroke-width": 0.12, "stroke-dasharray": "0.3 0.2" })
-        : drawLine(shape.x1, shape.y1, shape.x2, shape.y2, "#dc2626", 0.15, { "stroke-dasharray": "0.4 0.25" });
+    toolDrag.preview = svgElement("rect", { ...shape, fill: color[0], stroke: color[1], "stroke-width": 0.12, "stroke-dasharray": "0.3 0.2" });
+    toolDrag.preview.style.pointerEvents = "none";
 }
 
 function finishToolDrag(event) {
     if (!toolDrag) return false;
 
     const point = getSVGPoint(event);
-    const { room, startX, startY, preview } = toolDrag;
+    const { room, startX, startY, preview, tool: using } = toolDrag;
     const shape = getToolShape(point);
+    const region = { x: shape.x, y: house.plot.length - shape.y - shape.height, width: shape.width, length: shape.height };
     toolDrag = null;
     preview?.remove();
 
-    if (Math.hypot(point.x - startX, point.y - startY) < 1) {
-        showToast(tool === "cut" ? "Drag a line across the room to cut it." : "Drag a box inside the room to mark an area.");
+    if (Math.hypot(point.x - startX, point.y - startY) < 1 || shape.width < 1 || shape.height < 1) {
+        showToast(using === "cut" ? "Drag a box over the part that should become a new room." : "Drag a box inside the room to mark an area.");
         return true;
     }
 
-    let message;
+    const name = using === "cut"
+        ? prompt("Name the new room (for example: Study, Store, Pooja room, Bedroom 3):", "New room")
+        : prompt("Name this area (for example: Pooja ghar, Wardrobe, Study corner):", "Pooja ghar");
+    if (name === null) return true;
 
-    if (tool === "cut") {
-        const at = shape.axis === "x" ? shape.svgAt : house.plot.length - shape.svgAt;
-        const name = prompt("Name the new part (for example: Study, Store, Pooja ghar, Bedroom 3):", "New room");
-        if (name === null) return true;
-        message = cutRoom(room, shape.axis, at, name);
-    } else {
-        const name = prompt("Name this area (for example: Pooja ghar, Wardrobe, Study corner):", "Pooja ghar");
-        if (name === null) return true;
-        message = addArea(room, { x: shape.x, y: house.plot.length - shape.y - shape.height, width: shape.width, length: shape.height }, name);
-    }
+    const message = using === "cut" ? cutRegion(room, region, name) : addArea(room, region, name);
 
     if (!message.startsWith("Done")) showToast(message);
+    else setTool("select");
     return true;
 }
 
@@ -380,8 +444,11 @@ function startItemDrag(event, item, list) {
     event.stopPropagation();
     event.preventDefault();
 
-    if (tool === "remove") return removeItem(item, list);
-    if (tool !== "select") return useToolOnRoom(event, findRoom(item.roomId));
+    if (currentTool() === "remove") {
+        removeItem(item, list);
+        return setTool("select");
+    }
+    if (currentTool() !== "select") return useToolOnRoom(event, findRoom(item.roomId));
     if (list === "wallOpenings") return;
 
     const point = getSVGPoint(event);
@@ -424,11 +491,25 @@ function finishItemDrag() {
 }
 
 function setTool(name) {
-    tool = name;
-    svg.dataset.tool = name;
-    document.querySelectorAll("[data-tool]").forEach(button => button.classList.toggle("active", button.dataset.tool === name));
-    document.getElementById("toolHint").textContent = TOOL_HINTS[name];
+    tool = tool === name && name !== "select" ? "select" : name;
+    showTool();
 }
+
+function showTool() {
+    svg.dataset.tool = currentTool();
+    document.querySelectorAll("[data-tool]").forEach(button => button.classList.toggle("active", button.dataset.tool === currentTool()));
+    document.getElementById("toolHint").textContent = TOOL_HINTS[currentTool()];
+}
+
+function holdX(event, down) {
+    if (event.key.toLowerCase() !== "x" || event.target.closest("input, textarea, select") || holdingX === down) return;
+    holdingX = down;
+    showTool();
+}
+
+window.addEventListener("keydown", event => holdX(event, true));
+window.addEventListener("keyup", event => holdX(event, false));
+window.addEventListener("blur", () => holdX({ key: "x", target: document.body }, false));
 
 function switchLevel(index) {
     activeLevel = index;

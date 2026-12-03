@@ -67,10 +67,10 @@ function getSVGPoint(event) {
     return point.matrixTransform(svg.getScreenCTM().inverse());
 }
 
-function getWallAtPoint(room, point) {
+function getWallsAtPoint(room, point) {
     const top = svgTop(room);
-    const insideX = point.x >= room.x && point.x <= room.x + room.width;
-    const insideY = point.y >= top && point.y <= top + room.length;
+    const insideX = point.x >= room.x - WALL_TOLERANCE && point.x <= room.x + room.width + WALL_TOLERANCE;
+    const insideY = point.y >= top - WALL_TOLERANCE && point.y <= top + room.length + WALL_TOLERANCE;
 
     const walls = [
         ["left", Math.abs(point.x - room.x), insideY],
@@ -80,7 +80,18 @@ function getWallAtPoint(room, point) {
     ].filter(([, distance, inside]) => inside && distance <= WALL_TOLERANCE);
 
     walls.sort((a, b) => a[1] - b[1]);
-    return walls.length ? walls[0][0] : null;
+    return walls.map(([wall]) => wall);
+}
+
+function getWallAtPoint(room, point) {
+    return getWallsAtPoint(room, point)[0] || null;
+}
+
+function getCornerAtPoint(room, point) {
+    const walls = getWallsAtPoint(room, point);
+    const vertical = walls.find(wall => wall === "left" || wall === "right");
+    const horizontal = walls.find(wall => wall === "top" || wall === "bottom");
+    return vertical && horizontal ? [vertical, horizontal] : null;
 }
 
 function getEdge(room, wall) {
@@ -142,23 +153,24 @@ function startDrag(room, wall) {
     };
 }
 
-function getCandidateLayout(movement) {
-    const { wall, sameSide, otherSide, originals } = dragging;
+function getCandidateLayout(movement, part = dragging) {
+    const { wall, sameSide, otherSide, originals } = part;
     const alongX = wall === "left" || wall === "right";
     const position = alongX ? "x" : "y";
     const size = alongX ? "width" : "length";
     const outward = wall === "right" || wall === "top";
     const changes = new Map();
+    const pick = id => ({ [position]: originals.get(id)[position], [size]: originals.get(id)[size] });
 
     for (const room of sameSide) {
-        const updated = { ...originals.get(room.id) };
+        const updated = pick(room.id);
         updated[size] += movement;
         if (!outward) updated[position] -= movement;
         changes.set(room.id, updated);
     }
 
     for (const room of otherSide) {
-        const updated = { ...originals.get(room.id) };
+        const updated = pick(room.id);
         updated[size] -= movement;
         if (outward) updated[position] += movement;
         changes.set(room.id, updated);
@@ -188,31 +200,32 @@ function isValidLayout(changes) {
     return insidePlot && !clashes;
 }
 
-function findValidMovement(requested) {
-    const direction = dragging.wall === "right" || dragging.wall === "top" ? 1 : -1;
-    let movement = (snap(dragging.line + requested * direction) - dragging.line) * direction;
+function findValidMovement(requested, part = dragging) {
+    const direction = part.wall === "right" || part.wall === "top" ? 1 : -1;
+    let movement = (snap(part.line + requested * direction) - part.line) * direction;
 
-    while (Math.abs(movement) > EPSILON && !isValidLayout(getCandidateLayout(movement))) {
+    while (Math.abs(movement) > EPSILON && !isValidLayout(getCandidateLayout(movement, part))) {
         movement = Math.abs(movement) <= SNAP + EPSILON ? 0 : movement - Math.sign(movement) * SNAP;
     }
 
     return movement;
 }
 
-function moveWall(movement) {
-    const changes = getCandidateLayout(movement);
+function moveWall(movement, part = dragging) {
+    const changes = getCandidateLayout(movement, part);
 
-    for (const room of [...dragging.sameSide, ...dragging.otherSide]) {
+    for (const room of [...part.sameSide, ...part.otherSide]) {
         Object.assign(room, changes.get(room.id));
     }
 }
 
 function startResize(event, room) {
     const point = getSVGPoint(event);
-    const wall = getWallAtPoint(room, point);
+    const walls = getCornerAtPoint(room, point) || [getWallAtPoint(room, point)].filter(Boolean);
+    const parts = walls.map(wall => startDrag(room, wall)).filter(Boolean);
 
     selectionID = room.id;
-    dragging = wall ? startDrag(room, wall) : null;
+    dragging = parts.length ? { parts, originals: new Map(parts.flatMap(part => [...part.originals]).reverse()) } : null;
 
     if (dragging) {
         event.preventDefault();
@@ -229,14 +242,18 @@ function resizeRooms(event) {
     if (!dragging) return;
 
     const point = getSVGPoint(event);
-    const movement = {
-        right: point.x - dragging.startX,
-        left: dragging.startX - point.x,
-        top: dragging.startY - point.y,
-        bottom: point.y - dragging.startY
-    }[dragging.wall];
 
-    moveWall(findValidMovement(movement));
+    for (const part of dragging.parts) {
+        const movement = {
+            right: point.x - dragging.startX,
+            left: dragging.startX - point.x,
+            top: dragging.startY - point.y,
+            bottom: point.y - dragging.startY
+        }[part.wall];
+
+        moveWall(findValidMovement(movement, part), part);
+    }
+
     render();
 }
 
@@ -338,6 +355,7 @@ function drawArea(area) {
     rect.addEventListener("pointerdown", event => {
         event.stopPropagation();
         removeArea(area);
+        setTool("select");
     });
 
     drawText(x + width / 2, house.plot.length - y - length / 2 + 0.2, area.name, Math.min(0.6, width / Math.max(area.name.length, 1) * 1.6));
@@ -351,6 +369,38 @@ function drawWallOpening(opening) {
     drawLine(p.x1, p.y1, p.x2, p.y2, "#2563eb", 0.08, { "stroke-dasharray": "0.25 0.2" });
 }
 
+
+let furniture = null;
+import("./furniture.js").then(module => {
+    furniture = module;
+    if (house) render();
+});
+
+function drawFurniture() {
+    if (!furniture) return;
+
+    const boxes = furniture.planFurniture(house).flatMap(item => furniture.furnitureBoxes(item))
+        .sort((a, b) => a.bottom + a.height - b.bottom - b.height);
+
+    for (const box of boxes) {
+        const piece = svgElement("rect", {
+            x: box.x - box.width / 2, y: house.plot.length - box.y - box.length / 2, width: box.width, height: box.length,
+            fill: box.color, stroke: "#334155", "stroke-width": 0.04, opacity: 0.6, class: "furniture"
+        });
+        piece.style.pointerEvents = "none";
+    }
+}
+
+function showResizeCursor(event, rect, room) {
+    if (currentTool() !== "select") return rect.style.cursor = "crosshair";
+
+    const point = getSVGPoint(event);
+    const corner = getCornerAtPoint(room, point);
+    const wall = getWallAtPoint(room, point);
+    const diagonal = corner && (corner.join() === "left,top" || corner.join() === "right,bottom") ? "nwse-resize" : "nesw-resize";
+
+    rect.style.cursor = corner ? diagonal : wall === "left" || wall === "right" ? "ew-resize" : wall ? "ns-resize" : "pointer";
+}
 
 function render() {
     const { width, length, setbacks } = house.plot;
@@ -380,13 +430,17 @@ function render() {
     }
 
     for (const room of house.rooms) {
-        const top = svgTop(room);
         const fill = selectionID === room.id ? "orange" : room.wet ? "lightblue" : "white";
-        const rect = drawRect(room.x, top, room.width, room.length, fill);
+        const rect = drawRect(room.x, svgTop(room), room.width, room.length, fill);
 
-        rect.style.cursor = "crosshair";
-        rect.addEventListener("pointerdown", event => tool === "select" ? startResize(event, room) : useToolOnRoom(event, room));
+        rect.addEventListener("pointermove", event => showResizeCursor(event, rect, room));
+        rect.addEventListener("pointerdown", event => currentTool() === "select" ? startResize(event, room) : useToolOnRoom(event, room));
+    }
 
+    drawFurniture();
+
+    for (const room of house.rooms) {
+        const top = svgTop(room);
         const centerX = room.x + room.width / 2;
         const centerY = top + room.length / 2;
 
@@ -396,12 +450,6 @@ function render() {
     }
 
     for (const area of house.areas || []) drawArea(area);
-
-    for (const fixture of house.fixtures || []) {
-        const top = svgTop(fixture);
-        drawRect(fixture.x, top, fixture.width, fixture.length, "#9e9e9e").style.pointerEvents = "none";
-        drawText(fixture.x + fixture.width / 2, top + fixture.length / 2 + 0.2, "🔒 Shaft", 0.5);
-    }
 
     (house.doors || []).forEach(drawDoor);
     (house.wallOpenings || []).forEach(drawWallOpening);

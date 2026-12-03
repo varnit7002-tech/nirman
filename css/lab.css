@@ -65,8 +65,11 @@ body {
 }
 
 #twoDPanel {
-    width: 30%;
+    display: flex;
+    flex-direction: column;
+    width: 36%;
     flex-shrink: 0;
+    overflow: hidden;
 }
 
 #threeDPanel,
@@ -190,36 +193,78 @@ body {
     touch-action: none;
 }
 
-#twoDPanel h2 {
-    margin-bottom: 10px;
-}
-
-.plan-tools {
+.plan-top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 6px 12px;
     margin-bottom: 8px;
 }
 
-.plan-tools strong {
-    margin-right: 4px;
-    font-size: 14px;
+.plan-top h2 {
+    margin: 0;
+    font-size: 18px;
 }
 
-#roomTools {
-    flex-wrap: nowrap;
+.floor-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
-#roomTools select {
-    width: 120px;
+.plan-row {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    min-height: 0;
 }
 
-#roomTools strong {
-    max-width: 110px;
+.tool-column {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 112px;
+    flex-shrink: 0;
+    overflow-y: auto;
+}
+
+.tool-column .tool-button {
+    width: 100%;
+    text-align: left;
+}
+
+.room-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 6px 0;
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.room-tools strong {
     overflow: hidden;
+    font-size: 13px;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.plan-box {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+#plan {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+}
+
+#plan .furniture {
+    pointer-events: none;
 }
 
 .tool-button {
@@ -244,9 +289,11 @@ body {
 }
 
 #toolHint {
-    min-height: 34px;
-    margin: 0 0 8px;
-    font-size: 13px;
+    height: 30px;
+    margin: 0 0 6px;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 15px;
 }
 
 #plan[data-tool="door"] rect,
@@ -282,7 +329,7 @@ body {
 }
 
 #costLabel {
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .rules-panel {
@@ -385,13 +432,11 @@ body {
         flex-direction: column;
     }
 
-    .show-plan #twoDPanel {
-        display: block;
+    .tool-column {
+        width: 96px;
     }
 
-    #plan {
-        width: 100%;
-        max-width: 420px;
+    #toolHint {
         height: auto;
     }
 }

@@ -34,30 +34,35 @@
     <div id="workspace">
 
         <div id="twoDPanel">
-            <h2>2D Floor Plan</h2>
-
-            <div class="plan-tools floor-tabs" id="floorTabs"></div>
-
-            <div class="plan-tools">
-                <button class="tool-button" id="undoButton" disabled>↶ Undo</button>
-                <button class="tool-button active" data-tool="select">✋ Move</button>
-                <button class="tool-button" data-tool="cut">✂ Cut</button>
-                <button class="tool-button" data-tool="area">▭ Area</button>
-                <button class="tool-button" data-tool="door">＋ Door</button>
-                <button class="tool-button" data-tool="window">＋ Window</button>
-                <button class="tool-button" data-tool="remove">🗑 Remove</button>
+            <div class="plan-top">
+                <h2>2D Floor Plan</h2>
+                <div class="floor-tabs" id="floorTabs"></div>
             </div>
 
-            <div class="plan-tools" id="roomTools">
-                <strong id="roomToolsName"></strong>
-                <select class="tool-button" id="mergeSelect"></select>
-                <button class="tool-button" id="renameButton">✎ Rename</button>
-                <button class="tool-button" id="deleteRoomButton">🗑 Delete</button>
-            </div>
+            <div class="plan-row">
+                <div class="tool-column">
+                    <button class="tool-button" id="undoButton" disabled>↶ Undo</button>
+                    <button class="tool-button" data-tool="cut">✂ Cut (X)</button>
+                    <button class="tool-button" data-tool="area">▭ Area</button>
+                    <button class="tool-button" data-tool="door">＋ Door</button>
+                    <button class="tool-button" data-tool="window">＋ Window</button>
+                    <button class="tool-button" data-tool="remove">🗑 Remove</button>
 
-            <div class="plan-tools">
-                <button class="tool-button" id="rulesButton">✅ Rules</button>
-                <span class="hint" id="costLabel"></span>
+                    <div class="room-tools" id="roomTools">
+                        <strong id="roomToolsName"></strong>
+                        <select class="tool-button" id="mergeSelect"></select>
+                        <button class="tool-button" id="renameButton">✎ Rename</button>
+                        <button class="tool-button" id="deleteRoomButton">🗑 Delete</button>
+                    </div>
+
+                    <button class="tool-button" id="rulesButton">✅ Rules</button>
+                    <span class="hint" id="costLabel"></span>
+                </div>
+
+                <div class="plan-box">
+                    <p class="hint" id="toolHint">Drag a wall or a corner to resize. Drag a door or window to move it. Hold X and drag a box to make a new room.</p>
+                    <svg id="plan" viewBox="0 0 20 35" preserveAspectRatio="xMidYMin meet"></svg>
+                </div>
             </div>
 
             <div class="rules-panel" id="rulesPanel" hidden>
@@ -80,9 +85,6 @@
                 <p class="hint">Sizes and light follow India's National Building Code 2016 (approximate). Your city's bylaws can be stricter, and the architect has the final word. Vastu tips are optional.</p>
             </div>
 
-            <p class="hint" id="toolHint">Drag a wall to resize rooms. Drag a door or window to move it. Click a room to select it.</p>
-
-            <svg id="plan" viewBox="0 0 20 35" width="300"></svg>
         </div>
 
         <div id="noPlanPanel" hidden>
@@ -107,7 +109,6 @@
                     <button id="outsideViewBtn" class="active">Outside View</button>
                     <button id="insideViewBtn">Inside View</button>
                     <button class="toggle" id="furnitureToggle">🛋 Furniture</button>
-                    <button class="toggle" id="roofToggle">🏠 Roof</button>
                     <button class="toggle" id="labelsToggle">🏷 Labels</button>
                     <button class="toggle" id="fullScreenToggle">⛶ Full screen</button>
                 </div>
