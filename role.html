@@ -5,60 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nirman – Who are you?</title>
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="app.css">
-    <style>
-        .choose {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 48px;
-            min-height: 100vh;
-            padding: 16px;
-        }
-
-        .role-card {
-            width: 260px;
-            height: 260px;
-            border: 2px solid var(--text);
-            border-radius: 16px;
-            background: white;
-            cursor: pointer;
-        }
-
-        .role-card:hover {
-            border-color: var(--blue);
-            background: #eff6ff;
-        }
-
-        .role-card strong {
-            display: block;
-            font-size: 36px;
-        }
-
-        .role-card span {
-            display: block;
-            margin-top: 12px;
-            padding: 0 16px;
-            color: var(--text-light);
-        }
-
-        .or-word {
-            font-size: 48px;
-            font-weight: 800;
-        }
-
-        @media (max-width: 700px) {
-            .choose {
-                flex-direction: column;
-                gap: 16px;
-            }
-
-            .role-card {
-                width: 100%;
-                height: 160px;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="css/app.css">
+    <link rel="stylesheet" href="css/role.css">
 </head>
 <body>
 
@@ -76,21 +24,9 @@
         </button>
     </main>
 
-    <script src="common.js"></script>
-    <script type="module" src="cloud.js"></script>
-    <script>
-        cloudReady.then(() => {
-            if (!cloud.user) location.href = "index.html";
-        });
-
-        for (const card of document.querySelectorAll(".role-card")) {
-            card.addEventListener("click", async () => {
-                await cloudReady;
-                await cloud.saveUser({ role: card.dataset.role });
-                location.href = homePageFor(cloud.user);
-            });
-        }
-    </script>
+    <script src="js/common.js"></script>
+    <script type="module" src="js/cloud.js"></script>
+    <script src="js/role.js"></script>
 
 </body>
 </html>

@@ -1,0 +1,39 @@
+const loginMessage = document.getElementById("loginMessage");
+
+const ERRORS = {
+    "auth/invalid-credential": "Wrong email or password.",
+    "auth/email-already-in-use": "This email already has an account. Click \"Log in\".",
+    "auth/weak-password": "The password needs at least 6 characters.",
+    "auth/operation-not-allowed": "Email login is not switched on in Firebase yet.",
+    "auth/popup-closed-by-user": "The Google window was closed before logging in."
+};
+
+const goHome = user => location.href = user.role ? homePageFor(user) : "role.html";
+
+async function tryLogin(login) {
+    loginMessage.textContent = "Logging in...";
+    await cloudReady;
+
+    try {
+        goHome(await login());
+    } catch (error) {
+        loginMessage.textContent = ERRORS[error.code] || error.message;
+    }
+}
+
+cloudReady.then(() => cloud.user && goHome(cloud.user));
+
+document.getElementById("googleButton").addEventListener("click", () => tryLogin(() => cloud.signInWithGoogle()));
+
+document.getElementById("loginForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const name = document.getElementById("nameInput").value.trim();
+    const email = document.getElementById("emailInput").value.trim();
+    const password = document.getElementById("passwordInput").value;
+
+    if (event.submitter.value === "login") return tryLogin(() => cloud.signInWithEmail(email, password));
+    if (!name) return loginMessage.textContent = "Type your name to create an account.";
+
+    tryLogin(() => cloud.signUpWithEmail(name, email, password));
+});

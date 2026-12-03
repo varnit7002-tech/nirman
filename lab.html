@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NIRMAN</title>
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="app.css">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="css/app.css">
+    <link rel="stylesheet" href="css/lab.css">
     <script type="importmap">
         {
             "imports": {
@@ -126,28 +126,17 @@
 
     </div>
 
-    <script src="common.js"></script>
-    <script src="generator.js"></script>
-    <script>
-        let user = null;
-        let openHouse = null;
-    </script>
-    <script src="house.js"></script>
-    <script src="history.js"></script>
-    <script src="draw.js"></script>
-    <script src="rules.js"></script>
-    <script src="edit.js"></script>
-    <script src="chat.js"></script>
-    <script>
-        requireUser().then(async loggedIn => {
-            user = loggedIn;
-            openHouse = await getOpenHouse(user);
-            startChat();
-            if (openHouse.design) loadHouse();
-        });
-    </script>
-    <script type="module" src="cloud.js"></script>
-    <script type="module" src="threeD.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/generator.js"></script>
+    <script src="js/lab.js"></script>
+    <script src="js/house.js"></script>
+    <script src="js/history.js"></script>
+    <script src="js/draw.js"></script>
+    <script src="js/rules.js"></script>
+    <script src="js/edit.js"></script>
+    <script src="js/chat.js"></script>
+    <script type="module" src="js/cloud.js"></script>
+    <script type="module" src="js/threeD.js"></script>
 
 </body>
 </html>
