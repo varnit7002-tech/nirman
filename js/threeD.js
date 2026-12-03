@@ -29,7 +29,7 @@ const outsideButton = document.getElementById("outsideViewBtn");
 const insideButton = document.getElementById("insideViewBtn");
 const touchPad = document.getElementById("touchPad");
 const isTouchScreen = window.matchMedia("(pointer: coarse)").matches;
-const show = { furniture: true, roof: false, labels: true };
+const show = { furniture: true, labels: true };
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#cfe8ff");
@@ -172,7 +172,7 @@ function fitCamera() {
 }
 
 function showCeilings() {
-    ceilings.forEach(mesh => mesh.visible = walking || show.roof);
+    ceilings.forEach(mesh => mesh.visible = walking);
 }
 
 function setWalking(on) {
