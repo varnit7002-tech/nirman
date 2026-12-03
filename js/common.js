@@ -1,7 +1,7 @@
 const DESIGNS = [
-    { id: "family-2bhk", name: "Family home", file: "nirman_house_model.json", plotWidth: 30, plotLength: 40, bedrooms: 2, about: "Master bedroom 12 × 12 ft with its own bathroom, bedroom 2 for grandma, a 26 × 11 ft hall, 2 bathrooms" },
-    { id: "large-3bhk", name: "Big family home", file: "designs/large-3bhk.json", plotWidth: 40, plotLength: 60, bedrooms: 3, about: "Master bedroom 14 × 16 ft, 3 bathrooms (2 attached), a 24 × 12 ft hall with a pooja corner, kitchen with utility" },
-    { id: "compact-1bhk", name: "Compact home", file: "designs/compact-1bhk.json", plotWidth: 20, plotLength: 35, bedrooms: 1, about: "1 bedroom (12 × 10 ft) with a dressing room, a 17 × 9 ft hall, kitchen 8 × 8 ft" }
+    { id: "family-2bhk", name: "Family home", file: "data/designs/family-2bhk.json", plotWidth: 30, plotLength: 40, bedrooms: 2, about: "Master bedroom 12 × 12 ft with its own bathroom, bedroom 2 for grandma, a 26 × 11 ft hall, 2 bathrooms" },
+    { id: "large-3bhk", name: "Big family home", file: "data/designs/large-3bhk.json", plotWidth: 40, plotLength: 60, bedrooms: 3, about: "Master bedroom 14 × 16 ft, 3 bathrooms (2 attached), a 24 × 12 ft hall with a pooja corner, kitchen with utility" },
+    { id: "compact-1bhk", name: "Compact home", file: "data/designs/compact-1bhk.json", plotWidth: 20, plotLength: 35, bedrooms: 1, about: "1 bedroom (12 × 10 ft) with a dressing room, a 17 × 9 ft hall, kitchen 8 × 8 ft" }
 ];
 
 const cloudReady = new Promise(resolve => window.addEventListener("nirman:cloud-ready", resolve, { once: true }));

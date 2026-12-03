@@ -1,0 +1,30 @@
+.welcome {
+    max-width: 420px;
+    margin: 12vh auto 0;
+    padding: 0 16px;
+    text-align: center;
+}
+
+.welcome h1 {
+    font-size: 44px;
+    margin-bottom: 32px;
+}
+
+.welcome .button {
+    width: 100%;
+    padding: 14px;
+}
+
+.or-line {
+    margin: 20px 0;
+    color: var(--text-light);
+}
+
+#loginForm {
+    text-align: left;
+}
+
+.login-buttons {
+    display: flex;
+    gap: 12px;
+}
