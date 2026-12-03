@@ -58,8 +58,6 @@ const VOICE_ERRORS = {
     "network": "Voice typing needs the internet. Check your connection."
 };
 
-let spokenMessage = false;
-
 function showToast(text) {
     const toast = makeElement("div", "toast", text);
     document.body.appendChild(toast);
@@ -159,7 +157,6 @@ function setupVoice(form, input) {
         finished.abort();
 
         if (cancelled) input.value = before.trim();
-        spokenMessage = !cancelled && input.value.trim() !== before.trim();
 
         stream?.getTracks().forEach(track => track.stop());
         stream = null;
@@ -177,12 +174,28 @@ function setupVoice(form, input) {
     form.addEventListener("submit", () => stop(false), true);
 }
 
-function speak(text) {
-    if (!spokenMessage || !window.speechSynthesis) return;
+const MAX_SPOKEN_WORDS = 12;
+const LOOSE_ENDS = ["a", "an", "the", "of", "on", "in", "to", "for", "with", "and", "or", "that", "at", "by"];
 
-    spokenMessage = false;
-    const voice = new SpeechSynthesisUtterance(text.replace(/[✅⚠️🔒•✨]/g, ""));
+function shortSpeech(text) {
+    const plain = text.replace(/\p{Extended_Pictographic}|\uFE0F/gu, "").replace(/\s+/g, " ").trim();
+    const sentence = plain.split(/(?<=[.!?:])\s/)[0].replace(/:$/, ".");
+    if (sentence.split(" ").length <= MAX_SPOKEN_WORDS) return sentence;
+
+    const beforeComma = sentence.split(",")[0];
+    if (beforeComma.split(" ").length <= MAX_SPOKEN_WORDS) return beforeComma;
+
+    const words = sentence.split(" ").slice(0, MAX_SPOKEN_WORDS);
+    while (LOOSE_ENDS.includes(words.at(-1).toLowerCase())) words.pop();
+    return words.join(" ");
+}
+
+function speak(text) {
+    if (!window.speechSynthesis) return;
+
+    const voice = new SpeechSynthesisUtterance(shortSpeech(text));
     voice.lang = "en-IN";
+    voice.rate = 1.05;
     speechSynthesis.cancel();
     speechSynthesis.speak(voice);
 }
