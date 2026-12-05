@@ -194,6 +194,40 @@ function speak(text) {
     speechSynthesis.speak(voice);
 }
 
+const cleanUsername = text => text.trim().toLowerCase().replace(/^@/, "");
+const isValidUsername = name => /^[a-z0-9_.]{3,20}$/.test(name);
+
+function showMyId(element, user) {
+    element.textContent = `@${user.username} · ID ${user.userNumber}`;
+}
+
+function setupPeopleSearch(onFound) {
+    const form = document.getElementById("peopleSearch");
+    const result = document.getElementById("peopleResult");
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const role = form.role.value;
+        const username = cleanUsername(form.username.value);
+        const label = role === "architect" ? "architect" : "dreamer";
+
+        if (!isValidUsername(username)) return result.replaceChildren(makeElement("p", "people-miss", "Type a username: 3 to 20 letters, numbers, _ or ."));
+
+        result.replaceChildren(makeElement("p", "hint", "Searching…"));
+        const person = await cloud.findUser(username);
+
+        if (!person || person.role !== role) {
+            const other = person ? ` (@${username} is ${person.role === "architect" ? "an architect" : "a dreamer"})` : "";
+            return result.replaceChildren(makeElement("p", "people-miss", `No ${label} with the username @${username}${other}.`));
+        }
+
+        const card = makeElement("div", "people-found");
+        card.append(makeElement("strong", "", `✅ ${person.name}`), makeElement("span", "", ` @${person.username} · ${label} · ID ${person.userNumber}`));
+        if (onFound) onFound(person, card);
+        result.replaceChildren(card);
+    });
+}
+
 async function switchRole() {
     await cloud.saveUser({ role: cloud.user.role === "architect" ? "dreamer" : "architect" });
     location.href = homePageFor(cloud.user);
@@ -207,7 +241,7 @@ async function requireUser(role) {
     await cloudReady;
     const user = cloud.user;
 
-    if (user && user.role && (!role || user.role === role)) return user;
+    if (user && user.role && user.username && (!role || user.role === role)) return user;
 
     location.href = user ? "role.html" : "index.html";
     throw new Error("Not logged in with the right role, leaving this page");

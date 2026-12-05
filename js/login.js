@@ -8,7 +8,7 @@ const ERRORS = {
     "auth/popup-closed-by-user": "The Google window was closed before logging in."
 };
 
-const goHome = user => location.href = user.role ? homePageFor(user) : "role.html";
+const goHome = user => location.href = user.role && user.username ? homePageFor(user) : "role.html";
 
 async function tryLogin(login) {
     loginMessage.textContent = "Logging in...";

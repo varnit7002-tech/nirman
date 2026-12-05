@@ -409,3 +409,52 @@ textarea {
         color: var(--blue);
     }
 }
+
+#myId {
+    margin: 2px 0 0;
+}
+
+.people-search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.people-search select,
+.people-search input {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.people-search input {
+    flex: 1;
+    min-width: 120px;
+}
+
+#peopleResult p {
+    margin: 6px 0 0;
+    font-size: 13px;
+}
+
+.people-miss {
+    color: #b45309;
+}
+
+.people-found {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #ecfdf5;
+    font-size: 13px;
+}
+
+.people-section {
+    max-width: 640px;
+    margin-bottom: 20px;
+}
