@@ -490,6 +490,27 @@ function finishItemDrag() {
     return true;
 }
 
+function toggleDoor(id, by) {
+    if (!findDoor(house, id)) return;
+
+    rememberForUndo();
+    const door = findDoor(house, id);
+    door.isOpen = !door.isOpen;
+    finishChange(door.isOpen ? "Opened a door" : "Closed a door", [door.id], by);
+}
+
+function paintSurface(detail, by) {
+    const before = JSON.stringify(house);
+    const painted = applyPaint(house, detail);
+    if (!painted) return;
+
+    pushUndo(before);
+    finishChange("Changed a colour", [`${painted}: ${detail.color || "default"}`], by);
+}
+
+window.addEventListener("nirman:3d-door", event => house && toggleDoor(event.detail.id));
+window.addEventListener("nirman:3d-paint", event => house && paintSurface(event.detail));
+
 function setTool(name) {
     tool = tool === name && name !== "select" ? "select" : name;
     showTool();

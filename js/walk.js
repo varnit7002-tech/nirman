@@ -7,6 +7,17 @@ function showFloor(index) {
     if (window.update3DHouse) window.update3DHouse(window.nirmanHouse, null, index);
 }
 
+window.addEventListener("nirman:3d-door", event => {
+    const door = findDoor(window.nirmanHouse, event.detail.id);
+    if (door) door.isOpen = !door.isOpen;
+    window.update3DHouse(window.nirmanHouse, null, activeLevel);
+});
+
+window.addEventListener("nirman:3d-paint", event => {
+    applyPaint(window.nirmanHouse, event.detail);
+    window.update3DHouse(window.nirmanHouse, null, activeLevel);
+});
+
 loadDesignHouse(walkDesign).then(data => {
     const house = prepareHouse(data);
     const floors = house.levels.length;
