@@ -471,9 +471,35 @@ window.addEventListener("nirman:3d-select", event => {
     render();
 });
 
+const sortedJson = value => JSON.stringify(value, (key, item) =>
+    item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort()) : item);
+
+async function offerFreshStart(saved) {
+    const address = new URL(location.href);
+    if (!address.searchParams.has("fresh")) return null;
+
+    address.searchParams.delete("fresh");
+    history.replaceState(null, "", address);
+
+    const original = prepareHouse(await loadDesignHouse(openHouse.design));
+    if (sortedJson(original) === sortedJson(prepareHouse(saved))) return null;
+
+    return confirm("You changed this house before.\n\nOK: start again from the house you just saw.\nCancel: keep your earlier changes.") ? original : null;
+}
+
 function loadHouse() {
     cloud.watchDoc(openHouse.path, async (data, mine) => {
         if (mine || dragging) return;
+
+        const fresh = data?.house && !house && await offerFreshStart(data.house);
+        if (fresh) {
+            house = fresh;
+            designHistory = [];
+            window.nirmanHouse = house;
+            render();
+            saveHouse();
+            return;
+        }
 
         if (data?.house) {
             house = prepareHouse(data.house);

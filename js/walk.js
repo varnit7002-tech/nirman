@@ -25,7 +25,7 @@ loadDesignHouse(walkDesign).then(data => {
     document.title = `NIRMAN · ${walkDesign.name}`;
     document.getElementById("designName").textContent = walkDesign.name;
     document.getElementById("designFacts").textContent = describeDesign(walkDesign);
-    document.getElementById("designLink").href = `lab.html?design=${walkDesign.id}`;
+    document.getElementById("designLink").href = `lab.html?design=${walkDesign.id}&fresh=1`;
 
     if (floors > 1) {
         document.getElementById("walkFloors").replaceChildren(...house.levels.map((level, index) =>
