@@ -724,4 +724,4 @@ function animate() {
 
 animate();
 
-if (window.nirmanHouse) update3DHouse(window.nirmanHouse);
+if (window.nirmanHouse) update3DHouse(window.nirmanHouse, null, activeLevel);

@@ -1,0 +1,42 @@
+.walk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.walk-bar a:first-child {
+    color: var(--blue);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.walk-title {
+    flex: 1;
+    min-width: 200px;
+}
+
+.walk-title h1 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.walk-bar .button {
+    text-decoration: none;
+}
+
+body > #threeView {
+    flex: 1;
+    height: auto;
+    margin: 10px;
+}
+
+.full-3d > #threeView {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    margin: 0;
+    background: white;
+}
