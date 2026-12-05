@@ -1,0 +1,66 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isMember(project) {
+      return project.architectUid == request.auth.uid || project.dreamerEmail == myEmail();
+    }
+
+    function after(collection, id) {
+      return getAfter(/databases/$(database)/documents/$(collection)/$(id)).data;
+    }
+
+    match /users/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && (!("userNumber" in request.resource.data)
+            || (resource != null && resource.data.get("userNumber", null) == request.resource.data.userNumber)
+            || after("counters", "users").next == request.resource.data.userNumber + 1)
+        && (!("username" in request.resource.data)
+            || after("usernames", request.resource.data.username).uid == uid);
+    }
+
+    match /usernames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && name.matches("^[a-z0-9_.]{3,20}$");
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /counters/users {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.next == 10000002
+        && after("users", request.auth.uid).userNumber == 10000001;
+      allow update: if signedIn() && request.resource.data.next == resource.data.next + 1
+        && after("users", request.auth.uid).userNumber == resource.data.next;
+    }
+
+    match /projects/{projectId} {
+      allow read: if signedIn() && isMember(resource.data);
+      allow create: if signedIn() && request.resource.data.architectUid == request.auth.uid;
+      allow update: if signedIn() && isMember(resource.data)
+        && request.resource.data.architectUid == resource.data.architectUid
+        && request.resource.data.dreamerEmail == resource.data.dreamerEmail;
+      allow delete: if signedIn() && resource.data.architectUid == request.auth.uid;
+    }
+
+    match /houses/{houseId} {
+      allow read, write: if signedIn() && (
+        houseId.matches("solo_" + request.auth.uid + "_.*")
+        || (houseId.matches("project_[A-Za-z0-9]+")
+            && isMember(get(/databases/$(database)/documents/projects/$(houseId.split("_")[1])).data))
+      );
+    }
+  }
+}
