@@ -155,12 +155,25 @@ function makeLabel(text) {
 const WALL_COLOR = "#f2ede3";
 const OUTSIDE_COLOR = "#e7e0d2";
 const PAINTS = ["#f2ede3", "#ffffff", "#fde68a", "#fecaca", "#bbf7d0", "#bfdbfe", "#ddd6fe", "#fed7aa", "#d6d3d1", "#9ca3af", "#a3a380", "#7c5c3b"];
-const wallMaterial = material(WALL_COLOR);
+const sharedMaterials = new Set();
+const shared = sharedMaterial => sharedMaterials.add(sharedMaterial) && sharedMaterial;
+const wallMaterial = shared(material(WALL_COLOR));
 const paintMaterials = new Map();
-const paint = color => paintMaterials.get(color) || paintMaterials.set(color, material(color)).get(color);
-const skirtingMaterial = material("#8b7355");
-const frameMaterial = material("#f5f5f5");
-const glassMaterial = new THREE.MeshPhysicalMaterial({ color: "#83c9e8", transparent: true, opacity: 0.55, roughness: 0.15 });
+const paint = color => paintMaterials.get(color) || paintMaterials.set(color, shared(material(color))).get(color);
+const skirtingMaterial = shared(material("#8b7355"));
+const frameMaterial = shared(material("#f5f5f5"));
+const glassMaterial = shared(new THREE.MeshPhysicalMaterial({ color: "#83c9e8", transparent: true, opacity: 0.55, roughness: 0.15 }));
+
+function emptyGroup(group) {
+    group.traverse(object => {
+        if (object.geometry && !object.isSprite) object.geometry.dispose();
+        if (object.material && !sharedMaterials.has(object.material)) {
+            object.material.map?.dispose();
+            object.material.dispose();
+        }
+    });
+    group.clear();
+}
 
 const moving = { forward: false, backward: false, left: false, right: false };
 let walking = false;
@@ -809,8 +822,8 @@ function update3DHouse(realHouse, selectedRoomId = null, levelIndex = 0) {
     const shown = Math.min(levelIndex, levels.length - 1);
     const top = walking ? levels.length - 1 : shown;
 
-    houseGroup.clear();
-    labelGroup.clear();
+    emptyGroup(houseGroup);
+    emptyGroup(labelGroup);
     collisionMeshes = [];
     ceilings = [];
     lastSelected = selectedRoomId;
