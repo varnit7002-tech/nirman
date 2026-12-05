@@ -196,6 +196,7 @@ function answerWithFixedSentences(text) {
 document.getElementById("createProjectButton").addEventListener("click", showCreateForm);
 document.getElementById("nirmanLogo").addEventListener("click", showNirmanChat);
 document.getElementById("logoutButton").addEventListener("click", logOut);
+document.getElementById("switchRoleButton").addEventListener("click", switchRole);
 
 requireUser("architect").then(loggedIn => {
     user = loggedIn;
