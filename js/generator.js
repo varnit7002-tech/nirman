@@ -2,15 +2,44 @@ const MIN_SIZE = { living: 8, bedroom: 7, kitchen: 5, bathroom: 4, passage: 3 };
 
 const half = value => Math.round(value * 2) / 2;
 
+function carpetArea(house) {
+    return Math.round(house.rooms.reduce((total, room) => total + room.width * room.length, 0));
+}
+
 function makeCustomDesign(width, length, bedrooms) {
+    const house = generateHouse(width, length, bedrooms);
     return {
         id: `custom-${width}x${length}-${bedrooms}`,
-        name: "✨ Made for your plot",
+        name: "✨ Designed for you",
         plotWidth: width,
         plotLength: length,
         bedrooms,
-        about: "Designed by Nirman for this exact plot size and number of bedrooms"
+        carpet: house ? carpetArea(house) : null,
+        about: "Designed by Nirman for this plot size and number of bedrooms"
     };
+}
+
+function roomsAreBigEnough(house) {
+    const smallest = { living: [102, 8], bedroom: [81, 7], kitchen: [54, 6], bathroom: [19.5, 4] };
+    return house.rooms.every(room => !smallest[room.type] ||
+        (room.width * room.length >= smallest[room.type][0] && Math.min(room.width, room.length) >= smallest[room.type][1]));
+}
+
+function designForArea(target, bedrooms) {
+    const wanted = bedrooms || (target < 650 ? 1 : target < 1050 ? 2 : target < 1700 ? 3 : 4);
+    let best = null;
+
+    for (let width = 20; width <= 60; width += 5) {
+        for (let length = width; length <= Math.min(width * 2, 100); length += 5) {
+            const house = generateHouse(width, length, wanted);
+            if (!house || !roomsAreBigEnough(house)) continue;
+
+            const carpet = carpetArea(house);
+            if (!best || Math.abs(carpet - target) < Math.abs(best.carpet - target)) best = { width, length, carpet };
+        }
+    }
+
+    return best && makeCustomDesign(best.width, best.length, wanted);
 }
 
 function loadDesignHouse(design) {
