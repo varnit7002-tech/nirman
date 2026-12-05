@@ -86,7 +86,7 @@
           {
             "wet": false,
             "locked": false,
-            "id": "room1796471414373",
+            "id": "room1796480472693",
             "name": "Stairs",
             "type": "stairs",
             "x": 22,
@@ -147,8 +147,8 @@
             "color": "#E67E22"
           },
           {
-            "id": "door1796471414373",
-            "roomId": "room1796471414373",
+            "id": "door1796480472694",
+            "roomId": "room1796480472693",
             "wall": "left",
             "offset": 9.5,
             "width": 3,
@@ -232,7 +232,7 @@
           {
             "wet": false,
             "locked": false,
-            "id": "room1796471414373_t",
+            "id": "room1796480472693_t",
             "name": "Stair room",
             "type": "stairs",
             "x": 22,
@@ -266,7 +266,7 @@
         "doors": [
           {
             "id": "door_t",
-            "roomId": "room1796471414373_t",
+            "roomId": "room1796480472693_t",
             "wall": "left",
             "offset": 0.5,
             "width": 3,
