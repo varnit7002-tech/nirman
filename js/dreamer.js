@@ -40,6 +40,8 @@ function parseSearch(text) {
         bedrooms: beds && count(beds[1]),
         bathrooms: baths && count(baths[1]),
         floors: /duplex/.test(words) ? 2 : floors && count(floors[1]),
+        create: /\b(make|create|build|design|construct|want|need)\b/.test(words),
+        target: under ? Number(under[1]) * 0.95 : over ? Number(over[1]) * 1.08 : around ? Number(around[1]) : null,
         maxArea: under ? Number(under[1]) : around ? Math.round(Number(around[1]) * 1.15) : null,
         minArea: over ? Number(over[1]) : around ? Math.round(Number(around[1]) * 0.85) : null,
         features: FEATURE_WORDS.filter(([, pattern]) => pattern.test(words)).map(([name]) => name)
@@ -80,6 +82,13 @@ function searchHouses(search) {
         .sort((a, b) => a.misses - b.misses || Math.abs(a.design.carpet - (search.maxArea || a.design.carpet)) - Math.abs(b.design.carpet - (search.maxArea || b.design.carpet)));
     const exact = ranked.filter(item => item.misses === 0).map(item => item.design);
     const wanted = describeSearch(search);
+    const forArea = search.create && search.target && !search.plot && (search.floors || 1) === 1 && designForArea(search.target, search.bedrooms);
+    if (forArea) {
+        return showDesigns([forArea, ...(exact.length ? exact : ranked.slice(0, 5).map(item => item.design))],
+            `I designed a ${forArea.carpet} sq ft house with ${forArea.bedrooms} bedroom${forArea.bedrooms > 1 ? "s" : ""}. ` +
+            `It is the first card, on a ${forArea.plotWidth} × ${forArea.plotLength} ft plot; ready houses of that size follow. Click a picture to walk inside.`);
+    }
+
     const custom = search.plot && search.bedrooms && generateHouse(search.plot[0], search.plot[1], search.bedrooms)
         ? [makeCustomDesign(search.plot[0], search.plot[1], search.bedrooms)] : [];
 
@@ -152,7 +161,7 @@ function answerWithFixedSentences(text) {
     if (/\b(hi|hello|hey|namaste)\b/.test(words)) return say("nirman", `Hello ${user.name}! Tell me what house you want, like "2 BHK under 900 sq ft".`);
     if (words.includes("thank")) return say("nirman", "You're welcome! Click any picture to walk inside.");
 
-    say("nirman", "Sorry, I didn't get that. Try \"3 bedrooms\", \"30 by 40 plot\", \"under 1000 sq ft\", \"duplex with pooja\" or \"show all houses\".");
+    say("nirman", "Sorry, I didn't get that. Try \"make a 1500 sq ft house\", \"3 bedrooms\", \"30 by 40 plot\", \"duplex with pooja\" or \"show all houses\".");
 }
 
 function suggestHouses() {
