@@ -57,16 +57,67 @@ main h2 + .hint {
     flex: 1;
     min-height: 260px;
     width: 100%;
-    max-width: 900px;
-    margin: 0 auto;
     border: 1px solid var(--border);
     border-radius: 12px;
     overflow: hidden;
 }
 
+main {
+    overflow: hidden;
+}
+
+.header-search {
+    flex: 1;
+    max-width: 560px;
+    margin: 0 24px;
+}
+
+.exploring #designsSection {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin-bottom: 12px;
+}
+
+.exploring #designGrid {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+    align-content: start;
+    padding-right: 4px;
+}
+
+#designGrid .design-card p:last-of-type {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.exploring #projectGrid {
+    max-height: 22vh;
+    overflow-y: auto;
+}
+
 .exploring .chat-section {
     flex: none;
-    height: 34vh;
+    height: 26vh;
+    min-height: 170px;
+}
+
+@media (min-width: 1600px) {
+    .exploring #designGrid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1000px) {
+    .exploring #designGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 .chat-section .messages {
@@ -78,6 +129,22 @@ main h2 + .hint {
     main {
         padding-left: 16px;
         padding-right: 16px;
+    }
+
+    .page-top {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .header-search {
+        order: 3;
+        flex-basis: 100%;
+        max-width: none;
+        margin: 0;
+    }
+
+    .exploring #designGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .dropdown {
