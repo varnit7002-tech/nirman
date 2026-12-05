@@ -1,111 +1,123 @@
 {
   "house": {
+    "plot": {
+      "width": 22,
+      "length": 35,
+      "unit": "ft",
+      "roadSide": "front",
+      "setbacks": {
+        "left": 1.5,
+        "right": 1.5,
+        "front": 5,
+        "rear": 3
+      },
+      "coveragePercent": 70
+    },
     "levels": [
       {
         "name": "Ground floor",
         "rooms": [
           {
-            "type": "living",
-            "length": 10,
-            "width": 13,
-            "y": 5,
-            "x": 1.5,
+            "wet": false,
             "locked": false,
             "id": "hall",
             "name": "Hall",
-            "wet": false
+            "type": "living",
+            "x": 7.5,
+            "y": 5,
+            "width": 13,
+            "length": 10
           },
           {
-            "type": "bedroom",
+            "wet": false,
+            "locked": false,
             "id": "bed1",
+            "name": "Bedroom 1",
+            "type": "bedroom",
             "x": 1.5,
             "y": 15,
             "width": 11.5,
-            "length": 17,
-            "wet": false,
-            "locked": false,
-            "name": "Bedroom 1"
+            "length": 17
           },
           {
-            "locked": false,
-            "y": 15,
             "wet": true,
-            "width": 7.5,
-            "x": 13,
-            "type": "kitchen",
-            "name": "Kitchen",
+            "locked": false,
             "id": "kitchen",
+            "name": "Kitchen",
+            "type": "kitchen",
+            "x": 13,
+            "y": 15,
+            "width": 7.5,
             "length": 11
           },
           {
-            "locked": true,
-            "width": 7.5,
-            "id": "bath1",
-            "y": 28,
-            "x": 13,
-            "name": "Bathroom",
             "wet": true,
+            "locked": true,
+            "id": "bath1",
+            "name": "Bathroom",
             "type": "bathroom",
+            "x": 13,
+            "y": 28,
+            "width": 7.5,
             "length": 4
           },
           {
-            "type": "stairs",
-            "length": 10,
-            "width": 6,
-            "y": 5,
-            "x": 14.5,
+            "wet": false,
             "locked": false,
-            "id": "room1796471449390",
+            "id": "room1796480681224",
             "name": "Stairs",
-            "wet": false
+            "type": "stairs",
+            "x": 1.5,
+            "y": 5,
+            "width": 6,
+            "length": 10
           }
         ],
-        "areas": [],
         "doors": [
           {
-            "roomId": "hall",
             "id": "mainDoor",
-            "color": "#D69E36",
+            "roomId": "hall",
+            "wall": "bottom",
+            "offset": 2,
+            "width": 3,
             "hinge": "start",
             "isOpen": false,
-            "wall": "bottom",
-            "width": 3,
-            "offset": 8
+            "color": "#D69E36"
           },
           {
-            "color": "#2878D0",
-            "wall": "bottom",
-            "isOpen": true,
-            "hinge": "start",
-            "offset": 2,
-            "roomId": "bed1",
             "id": "bed1Door",
-            "width": 3
+            "roomId": "bed1",
+            "wall": "bottom",
+            "offset": 6.5,
+            "width": 3,
+            "hinge": "start",
+            "isOpen": true,
+            "color": "#2878D0"
           },
           {
-            "width": 3,
+            "id": "kitchenDoor",
             "roomId": "kitchen",
             "wall": "bottom",
             "offset": 1,
+            "width": 3,
             "hinge": "start",
-            "id": "kitchenDoor",
-            "color": "#9B59B6",
-            "isOpen": true
+            "isOpen": true,
+            "color": "#9B59B6"
           },
           {
-            "isOpen": true,
-            "color": "#E67E22",
-            "hinge": "start",
-            "offset": 1.5,
-            "wall": "left",
             "id": "bath1Door",
             "roomId": "bath1",
-            "width": 2.5
+            "wall": "left",
+            "offset": 1.5,
+            "width": 2.5,
+            "hinge": "start",
+            "isOpen": true,
+            "color": "#E67E22"
           },
           {
-            "id": "door1796471449390",
-            "roomId": "room1796471449390",
-            "wall": "left",
+            "id": "door1796480681224",
+            "roomId": "room1796480681224",
+            "wall": "right",
             "offset": 6.5,
             "width": 3,
             "hinge": "start",
@@ -113,140 +125,150 @@
             "color": "#2878D0"
           }
         ],
-        "wallOpenings": [],
         "windows": [
           {
+            "id": "bathWindow",
             "roomId": "bath1",
             "wall": "right",
-            "height": 3,
-            "sillHeight": 4,
+            "offset": 1.5,
             "width": 2,
-            "id": "bathWindow",
-            "offset": 1.5
+            "height": 3,
+            "sillHeight": 4
           },
           {
+            "id": "hallWindow1",
+            "roomId": "room1796480681224",
+            "wall": "left",
             "offset": 1,
             "width": 5,
-            "id": "hallWindow1",
             "height": 4,
-            "wall": "left",
-            "roomId": "hall",
             "sillHeight": 3
           },
           {
-            "width": 5,
-            "wall": "left",
-            "roomId": "bed1",
-            "sillHeight": 3,
-            "offset": 1,
             "id": "bed1Window2",
-            "height": 4
+            "roomId": "bed1",
+            "wall": "left",
+            "offset": 1,
+            "width": 5,
+            "height": 4,
+            "sillHeight": 3
           },
           {
-            "roomId": "kitchen",
-            "sillHeight": 3,
-            "wall": "right",
             "id": "kitchenWindow3",
+            "roomId": "kitchen",
+            "wall": "right",
+            "offset": 1,
             "width": 2.5,
             "height": 4,
-            "offset": 1
+            "sillHeight": 3
+          },
+          {
+            "id": "window1796480681232",
+            "roomId": "hall",
+            "wall": "right",
+            "offset": 3,
+            "width": 4,
+            "height": 4,
+            "sillHeight": 3
           }
-        ]
+        ],
+        "wallOpenings": [],
+        "areas": []
       },
       {
         "name": "First floor",
         "rooms": [
           {
-            "type": "living",
-            "length": 10,
-            "width": 13,
-            "y": 5,
-            "x": 1.5,
+            "wet": false,
             "locked": false,
             "id": "hall_f1",
             "name": "Family lounge",
-            "wet": false
+            "type": "living",
+            "x": 7.5,
+            "y": 5,
+            "width": 13,
+            "length": 10
           },
           {
-            "type": "bedroom",
+            "wet": false,
+            "locked": false,
             "id": "bed1_f1",
+            "name": "Bedroom 2",
+            "type": "bedroom",
             "x": 1.5,
             "y": 15,
             "width": 11.5,
-            "length": 17,
-            "wet": false,
-            "locked": false,
-            "name": "Bedroom 2"
+            "length": 17
           },
           {
-            "locked": false,
-            "y": 15,
             "wet": false,
-            "width": 7.5,
-            "x": 13,
-            "type": "bedroom",
-            "name": "Bedroom 3",
+            "locked": false,
             "id": "kitchen_f1",
+            "name": "Bedroom 3",
+            "type": "bedroom",
+            "x": 13,
+            "y": 15,
+            "width": 7.5,
             "length": 11
           },
           {
-            "locked": true,
-            "width": 7.5,
-            "id": "bath1_f1",
-            "y": 28,
-            "x": 13,
-            "name": "Bathroom 2",
             "wet": true,
+            "locked": true,
+            "id": "bath1_f1",
+            "name": "Bathroom 2",
             "type": "bathroom",
+            "x": 13,
+            "y": 28,
+            "width": 7.5,
             "length": 4
           },
           {
-            "type": "stairs",
-            "length": 10,
-            "width": 6,
-            "y": 5,
-            "x": 14.5,
+            "wet": false,
             "locked": false,
-            "id": "room1796471449390_f1",
+            "id": "room1796480681224_f1",
             "name": "Stairs",
-            "wet": false
+            "type": "stairs",
+            "x": 1.5,
+            "y": 5,
+            "width": 6,
+            "length": 10
           }
         ],
         "doors": [
           {
-            "color": "#2878D0",
-            "wall": "bottom",
-            "isOpen": true,
-            "hinge": "start",
-            "offset": 2,
-            "roomId": "bed1_f1",
             "id": "bed1Door_f1",
-            "width": 3
+            "roomId": "bed1_f1",
+            "wall": "bottom",
+            "offset": 6.5,
+            "width": 3,
+            "hinge": "start",
+            "isOpen": true,
+            "color": "#2878D0"
           },
           {
-            "width": 3,
+            "id": "kitchenDoor_f1",
             "roomId": "kitchen_f1",
             "wall": "bottom",
             "offset": 1,
+            "width": 3,
             "hinge": "start",
-            "id": "kitchenDoor_f1",
-            "color": "#9B59B6",
-            "isOpen": true
+            "isOpen": true,
+            "color": "#9B59B6"
           },
           {
-            "isOpen": true,
-            "color": "#E67E22",
-            "hinge": "start",
-            "offset": 1.5,
-            "wall": "left",
             "id": "bath1Door_f1",
             "roomId": "bath1_f1",
-            "width": 2.5
+            "wall": "left",
+            "offset": 1.5,
+            "width": 2.5,
+            "hinge": "start",
+            "isOpen": true,
+            "color": "#E67E22"
           },
           {
-            "id": "door1796471449390_f1",
-            "roomId": "room1796471449390_f1",
-            "wall": "left",
+            "id": "door1796480681224_f1",
+            "roomId": "room1796480681224_f1",
+            "wall": "right",
             "offset": 0.5,
             "width": 3,
             "hinge": "start",
@@ -256,40 +278,49 @@
         ],
         "windows": [
           {
+            "id": "bathWindow_f1",
             "roomId": "bath1_f1",
             "wall": "right",
-            "height": 3,
-            "sillHeight": 4,
+            "offset": 1.5,
             "width": 2,
-            "id": "bathWindow_f1",
-            "offset": 1.5
+            "height": 3,
+            "sillHeight": 4
           },
           {
+            "id": "hallWindow1_f1",
+            "roomId": "room1796480681224_f1",
+            "wall": "left",
             "offset": 1,
             "width": 5,
-            "id": "hallWindow1_f1",
             "height": 4,
-            "wall": "left",
-            "roomId": "hall_f1",
             "sillHeight": 3
           },
           {
-            "width": 5,
-            "wall": "left",
-            "roomId": "bed1_f1",
-            "sillHeight": 3,
-            "offset": 1,
             "id": "bed1Window2_f1",
-            "height": 4
+            "roomId": "bed1_f1",
+            "wall": "left",
+            "offset": 1,
+            "width": 5,
+            "height": 4,
+            "sillHeight": 3
           },
           {
-            "roomId": "kitchen_f1",
-            "sillHeight": 3,
-            "wall": "right",
             "id": "kitchenWindow3_f1",
+            "roomId": "kitchen_f1",
+            "wall": "right",
+            "offset": 1,
             "width": 2.5,
             "height": 4,
-            "offset": 1
+            "sillHeight": 3
+          },
+          {
+            "id": "window1796480681232_f1",
+            "roomId": "hall_f1",
+            "wall": "right",
+            "offset": 3,
+            "width": 4,
+            "height": 4,
+            "sillHeight": 3
           }
         ],
         "wallOpenings": [],
@@ -300,18 +331,18 @@
         "terrace": true,
         "rooms": [
           {
-            "type": "stairs",
-            "length": 10,
-            "width": 6,
-            "y": 5,
-            "x": 14.5,
+            "wet": false,
             "locked": false,
-            "id": "room1796471449390_f1_t",
+            "id": "room1796480681224_f1_t",
             "name": "Stair room",
-            "wet": false
+            "type": "stairs",
+            "x": 1.5,
+            "y": 5,
+            "width": 6,
+            "length": 10
           },
           {
-            "x": 1.5,
+            "x": 7.5,
             "y": 5,
             "width": 13,
             "length": 27,
@@ -322,7 +353,7 @@
             "locked": false
           },
           {
-            "x": 14.5,
+            "x": 1.5,
             "y": 15,
             "width": 6,
             "length": 17,
@@ -336,8 +367,8 @@
         "doors": [
           {
             "id": "door_t",
-            "roomId": "room1796471449390_f1_t",
-            "wall": "left",
+            "roomId": "room1796480681224_f1_t",
+            "wall": "right",
             "offset": 6.5,
             "width": 3,
             "hinge": "start",
@@ -348,8 +379,8 @@
         "windows": [],
         "wallOpenings": [
           {
-            "id": "open_terrace1_t_terrace2_t",
-            "roomId": "terrace1_t",
+            "id": "open_terrace2_t_terrace1_t",
+            "roomId": "terrace2_t",
             "wall": "right",
             "offset": 0,
             "width": 17,
@@ -358,19 +389,6 @@
         ],
         "areas": []
       }
-    ],
-    "plot": {
-      "coveragePercent": 70,
-      "width": 22,
-      "length": 35,
-      "unit": "ft",
-      "setbacks": {
-        "rear": 3,
-        "left": 1.5,
-        "front": 5,
-        "right": 1.5
-      },
-      "roadSide": "front"
-    }
+    ]
   }
 }
