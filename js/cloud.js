@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
-    getAuth, setPersistence, browserSessionPersistence, onAuthStateChanged, signOut,
+    getAuth, setPersistence, browserSessionPersistence, browserLocalPersistence, onAuthStateChanged, signOut,
     GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import {
@@ -26,7 +26,10 @@ const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }),
     generationConfig: { responseMimeType: "application/json" }
 });
 
-await setPersistence(auth, browserSessionPersistence);
+const keepsLogin = () => localStorage.getItem("nirmanKeepLogin") !== "no";
+const loginStorage = keep => keep ? browserLocalPersistence : browserSessionPersistence;
+
+await setPersistence(auth, loginStorage(keepsLogin()));
 
 async function loadUser(authUser, name) {
     const ref = doc(db, "users", authUser.uid);
@@ -56,6 +59,11 @@ function publicCard(changes = {}) {
 
 const cloud = {
     user: null,
+    keepsLogin,
+    async setKeepLogin(keep) {
+        localStorage.setItem("nirmanKeepLogin", keep ? "yes" : "no");
+        await setPersistence(auth, loginStorage(keep));
+    },
 
     signInWithGoogle: async () => loadUser((await signInWithPopup(auth, new GoogleAuthProvider())).user),
     signInWithEmail: async (email, password) => loadUser((await signInWithEmailAndPassword(auth, email, password)).user),

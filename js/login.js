@@ -12,9 +12,12 @@ const ERRORS = {
 
 const goHome = user => location.href = user.role && user.username ? homePageFor(user) : "role.html";
 
+const keepLoginBox = document.getElementById("keepLoginBox");
+
 async function tryLogin(login) {
     loginMessage.textContent = "Logging in...";
     await cloudReady;
+    await cloud.setKeepLogin(keepLoginBox.checked);
 
     try {
         goHome(await login());
@@ -23,7 +26,10 @@ async function tryLogin(login) {
     }
 }
 
-cloudReady.then(() => cloud.user && goHome(cloud.user));
+cloudReady.then(() => {
+    keepLoginBox.checked = cloud.keepsLogin();
+    if (cloud.user) goHome(cloud.user);
+});
 
 document.getElementById("googleButton").addEventListener("click", () => tryLogin(() => cloud.signInWithGoogle()));
 
