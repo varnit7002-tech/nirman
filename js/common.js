@@ -194,6 +194,11 @@ function speak(text) {
     speechSynthesis.speak(voice);
 }
 
+async function switchRole() {
+    await cloud.saveUser({ role: cloud.user.role === "architect" ? "dreamer" : "architect" });
+    location.href = homePageFor(cloud.user);
+}
+
 function describeUser(user) {
     return `${user.name} (${user.role === "architect" ? "Architect" : "Dreamer"})`;
 }

@@ -228,6 +228,7 @@ function showProjects(allProjects) {
 document.getElementById("bigLogo").addEventListener("click", startTalking);
 document.getElementById("smallLogo").addEventListener("click", startTalking);
 document.getElementById("logoutButton").addEventListener("click", logOut);
+document.getElementById("switchRoleButton").addEventListener("click", switchRole);
 
 document.getElementById("requestsButton").addEventListener("click", () => {
     moreDropdown.hidden = true;
