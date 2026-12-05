@@ -25,7 +25,7 @@
             "type": "living",
             "x": 2,
             "y": 5,
-            "width": 26,
+            "width": 20,
             "length": 13
           },
           {
@@ -82,6 +82,17 @@
             "y": 38.5,
             "width": 9,
             "length": 6.5
+          },
+          {
+            "wet": false,
+            "locked": false,
+            "id": "room1796471414373",
+            "name": "Stairs",
+            "type": "stairs",
+            "x": 22,
+            "y": 5,
+            "width": 6,
+            "length": 13
           }
         ],
         "doors": [
@@ -134,6 +145,16 @@
             "hinge": "start",
             "isOpen": true,
             "color": "#E67E22"
+          },
+          {
+            "id": "door1796471414373",
+            "roomId": "room1796471414373",
+            "wall": "left",
+            "offset": 9.5,
+            "width": 3,
+            "hinge": "start",
+            "isOpen": true,
+            "color": "#2878D0"
           }
         ],
         "windows": [
@@ -199,6 +220,69 @@
             "wall": "top",
             "offset": 13.5,
             "width": 3.5,
+            "height": 10
+          }
+        ],
+        "areas": []
+      },
+      {
+        "name": "Terrace",
+        "terrace": true,
+        "rooms": [
+          {
+            "wet": false,
+            "locked": false,
+            "id": "room1796471414373_t",
+            "name": "Stair room",
+            "type": "stairs",
+            "x": 22,
+            "y": 5,
+            "width": 6,
+            "length": 13
+          },
+          {
+            "x": 2,
+            "y": 5,
+            "width": 20,
+            "length": 40,
+            "id": "terrace1_t",
+            "name": "Terrace",
+            "type": "terrace",
+            "wet": false,
+            "locked": false
+          },
+          {
+            "x": 22,
+            "y": 18,
+            "width": 6,
+            "length": 27,
+            "id": "terrace2_t",
+            "name": "Terrace 2",
+            "type": "terrace",
+            "wet": false,
+            "locked": false
+          }
+        ],
+        "doors": [
+          {
+            "id": "door_t",
+            "roomId": "room1796471414373_t",
+            "wall": "left",
+            "offset": 0.5,
+            "width": 3,
+            "hinge": "start",
+            "isOpen": true,
+            "color": "#2878D0"
+          }
+        ],
+        "windows": [],
+        "wallOpenings": [
+          {
+            "id": "open_terrace1_t_terrace2_t",
+            "roomId": "terrace1_t",
+            "wall": "right",
+            "offset": 0,
+            "width": 27,
             "height": 10
           }
         ],
