@@ -3,7 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import { planFurniture, furnitureBoxes } from "./furniture.js";
 
-const ROOM_SCALE = 1;
+const ROOM_SCALE = 1.5;
 const WALL_HEIGHT = 10;
 const LEVEL_HEIGHT = 10.5;
 const OUTER_WALL = 0.75;
@@ -13,8 +13,8 @@ const EYE_HEIGHT = 5.25;
 const PARAPET_HEIGHT = 3.5;
 const STEP_UP = 1.5;
 const PLAYER_RADIUS = 0.3;
-const WALK_SPEED = 5.5;
-const RUN_SPEED = 10;
+const WALK_SPEED = 8;
+const RUN_SPEED = 15;
 const EPSILON = 0.001;
 const ROOM_COLORS = {
     living: "#e6c9a8", bedroom: "#b5d8f0", passage: "#d5d5d5", kitchen: "#b8dfb8", bathroom: "#a8dce8",
