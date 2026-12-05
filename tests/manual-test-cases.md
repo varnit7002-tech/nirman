@@ -18,7 +18,8 @@ Make these once. The emails do not need to be real. Do not start them with `nirm
 
 ## Part A: several accounts on one device
 
-Each browser tab keeps its own login, so one laptop can hold all four people.
+Untick "Keep me logged in on this device" every time you log in for these tests.
+Then each browser tab keeps its own login, so one laptop can hold all four people.
 Use one tab per person, or a normal window plus a private (incognito) window.
 Run Nirman with VS Code Live Server and open `http://127.0.0.1:5500/index.html`.
 
@@ -36,6 +37,11 @@ Run Nirman with VS Code Live Server and open `http://127.0.0.1:5500/index.html`.
 | A1.8 | Wrong password | Log out, log in with a wrong password | "Wrong email or password." | | |
 | A1.9 | Log in again | Log in with the right password | Goes straight to the home page, no username asked | | |
 | A1.10 | Reload | Press reload on any home page | Still logged in, same username and ID | | |
+| A1.11 | Stay logged in | Log in with "Keep me logged in" ticked, close the browser, open Nirman again | Goes straight to your home page | | |
+| A1.12 | One login per tab | Log in with the box unticked, open Nirman in a new tab | The new tab shows the login page | | |
+| A1.13 | Forgot password, no email | Leave Email empty, click "Forgot password?" | Asks you to type your email first | | |
+| A1.14 | Forgot password | Type a real email you can open, click "Forgot password?" | Message says a link is on its way; the email arrives (check spam) | | |
+| A1.15 | New password works | Open the link in the email, choose a new password, log in with it | Logs in; the old password no longer works | | |
 
 ### A2. Role switch and people search
 
