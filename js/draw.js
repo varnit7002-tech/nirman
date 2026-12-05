@@ -427,7 +427,7 @@ function render() {
     }
 
     for (const room of house.rooms) {
-        const fill = selectionID === room.id ? "orange" : room.wet ? "lightblue" : "white";
+        const fill = selectionID === room.id ? "orange" : room.wet ? "lightblue" : room.type === "terrace" ? "#ecfdf5" : "white";
         const rect = drawRect(room.x, svgTop(room), room.width, room.length, fill);
 
         rect.addEventListener("pointermove", event => showResizeCursor(event, rect, room));

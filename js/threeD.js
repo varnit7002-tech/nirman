@@ -10,6 +10,8 @@ const OUTER_WALL = 0.75;
 const INNER_WALL = 0.375;
 const DOOR_HEIGHT = 7;
 const EYE_HEIGHT = 5.25;
+const PARAPET_HEIGHT = 3.5;
+const STEP_UP = 1.2;
 const PLAYER_RADIUS = 0.3;
 const WALK_SPEED = 10;
 const RUN_SPEED = 18;
@@ -68,6 +70,8 @@ let currentHouse = null;
 let shownHouse = null;
 let buildGroup = null;
 let lastLevel = 0;
+let lastHouse = null;
+let builtLevels = [];
 let walkBase = 0;
 
 const material = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
@@ -113,7 +117,7 @@ const FLOOR_TEXTURES = {
         }
     })
 };
-const FLOOR_FOR_TYPE = { bedroom: "wood", study: "wood", living: "stone", passage: "stone", kitchen: "tiles", bathroom: "tiles" };
+const FLOOR_FOR_TYPE = { bedroom: "wood", study: "wood", living: "stone", passage: "stone", kitchen: "tiles", bathroom: "tiles", terrace: "tiles" };
 
 function floorMaterial(room, selected) {
     if (room.floorColor) return material(room.floorColor, selected ? { emissive: "#1d4ed8", emissiveIntensity: 0.3 } : {});
@@ -195,12 +199,17 @@ function setWalking(on) {
     outsideButton.classList.toggle("active", !on);
     container.classList.toggle("walking", on);
     insideButton.classList.toggle("active", on);
+    if (lastHouse) update3DHouse(lastHouse, lastSelected, lastLevel);
 }
 
 insideButton.addEventListener("click", () => {
-    const house = shownHouse;
-    if (!house) return;
+    if (!shownHouse) return;
 
+    const startLevel = document.body.dataset.start === "ground" ? 0 : lastLevel;
+    walkBase = startLevel * LEVEL_HEIGHT;
+    setWalking(true);
+
+    const house = { plot: shownHouse.plot, ...builtLevels[startLevel] };
     const mainDoor = (house.doors || []).find(door => door.id === "mainDoor" && door.wall === "bottom");
     const room = (mainDoor && house.rooms.find(item => item.id === mainDoor.roomId)) ||
         house.rooms.find(item => item.type === "living") || house.rooms[0];
@@ -211,7 +220,6 @@ insideButton.addEventListener("click", () => {
 
     camera.position.set(startX + free[0], walkBase + EYE_HEIGHT, startZ + free[1]);
     camera.rotation.set(0, 0, 0, "YXZ");
-    setWalking(true);
     if (!isTouchScreen) walker.lock();
 });
 
@@ -290,8 +298,8 @@ function canMoveTo(x, z) {
     return !collisionMeshes.some(mesh => {
         if (mesh.userData.openDoor) return false;
 
-        const box = new THREE.Box3().setFromObject(mesh);
-        if (box.max.y <= walkBase + 0.1 || box.min.y >= walkBase + EYE_HEIGHT + 0.3) return false;
+        const box = mesh.userData.box ||= new THREE.Box3().setFromObject(mesh);
+        if (box.max.y <= walkBase + (mesh.userData.step ? STEP_UP : 0.1) || box.min.y >= walkBase + EYE_HEIGHT + 0.3) return false;
 
         const dx = x - THREE.MathUtils.clamp(x, box.min.x, box.max.x);
         const dz = z - THREE.MathUtils.clamp(z, box.min.z, box.max.z);
@@ -316,10 +324,35 @@ function walk(delta) {
     if (moving.left) step.sub(right);
     if (step.lengthSq() === 0) return;
 
-    step.normalize().multiplyScalar((running ? RUN_SPEED : WALK_SPEED) * delta);
+    const distance = (running ? RUN_SPEED : WALK_SPEED) * delta;
+    const parts = Math.ceil(distance / 0.25);
+    step.normalize().multiplyScalar(distance / parts);
 
-    if (canMoveTo(camera.position.x + step.x, camera.position.z)) camera.position.x += step.x;
-    if (canMoveTo(camera.position.x, camera.position.z + step.z)) camera.position.z += step.z;
+    for (let i = 0; i < parts; i++) {
+        if (canMoveTo(camera.position.x + step.x, camera.position.z)) camera.position.x += step.x;
+        if (canMoveTo(camera.position.x, camera.position.z + step.z)) camera.position.z += step.z;
+        walkBase = floorHeightAt(camera.position.x, camera.position.z);
+    }
+
+    camera.position.y = walkBase + EYE_HEIGHT;
+}
+
+function floorHeightAt(x, z) {
+    const y = shownHouse.plot.length - z;
+
+    for (let index = 0; index < builtLevels.length - 1; index++) {
+        for (const room of builtLevels[index].rooms) {
+            if (room.type !== "stairs" || x < room.x || x > room.x + room.width || y < room.y || y > room.y + room.length) continue;
+
+            const part = flight(room, index);
+            if (x < part.x || x > part.x + part.width || y < part.y || y > part.y + part.length) continue;
+
+            const height = (index + heightOnFlight(part, x, y)) * LEVEL_HEIGHT;
+            if (Math.abs(height - walkBase) < 2.5) return height;
+        }
+    }
+
+    return Math.round(walkBase / LEVEL_HEIGHT) * LEVEL_HEIGHT;
 }
 
 renderer.domElement.addEventListener("pointerdown", event => {
@@ -514,9 +547,25 @@ function roomAt(x, y) {
 function addWallPiece(wall, start, end, bottom, top, pieceMaterial = wallMaterial) {
     if (end - start <= EPSILON || top - bottom <= EPSILON) return;
 
+    const cuts = [...new Set(currentHouse.rooms.flatMap(room => wall.horizontal ? [room.x, room.x + room.width] : [room.y, room.y + room.length]))]
+        .filter(cut => cut > start + EPSILON && cut < end - EPSILON)
+        .sort((a, b) => a - b);
+
+    if (cuts.length > 0) {
+        [start, ...cuts, end].slice(1).forEach((pieceEnd, i, ends) => addWallPiece(wall, i === 0 ? start : ends[i - 1], pieceEnd, bottom, top, pieceMaterial));
+        return;
+    }
+
     const middle = (start + end) / 2;
     const sideA = wall.horizontal ? roomAt(middle, wall.coordinate - 0.3) : roomAt(wall.coordinate - 0.3, middle);
     const sideB = wall.horizontal ? roomAt(middle, wall.coordinate + 0.3) : roomAt(wall.coordinate + 0.3, middle);
+    const open = room => room?.type === "terrace";
+    if (open(sideA) && open(sideB)) return;
+    if ((open(sideA) && !sideB) || (open(sideB) && !sideA)) {
+        if (bottom >= PARAPET_HEIGHT) return;
+        top = Math.min(top, PARAPET_HEIGHT);
+    }
+
     const outer = !sideA !== !sideB;
     const thickness = outer ? OUTER_WALL : INNER_WALL;
     const shift = outer ? (sideA ? 1 : -1) * thickness / 2 : 0;
@@ -627,9 +676,26 @@ function addWall(wall, house) {
     addWallPiece(wall, current, wall.end, 0, WALL_HEIGHT);
 }
 
-function addStairs(room) {
+function flight(room, index) {
     const alongY = room.length >= room.width;
-    const run = (alongY ? room.length : room.width) - 0.6;
+    const even = index % 2 === 0;
+    const half = (alongY ? room.width : room.length) / 2;
+    const rect = alongY
+        ? { x: even ? room.x : room.x + half, y: room.y, width: half, length: room.length }
+        : { x: room.x, y: even ? room.y : room.y + half, width: room.width, length: half };
+    return { ...rect, alongY, up: even };
+}
+
+function heightOnFlight(part, x, y) {
+    const length = part.alongY ? part.length : part.width;
+    const fromLow = part.alongY ? y - part.y : x - part.x;
+    const along = (part.up ? fromLow : length - fromLow) - 0.6;
+    return THREE.MathUtils.clamp(along / (length - 1.2), 0, 1);
+}
+
+function addStairs(room, index) {
+    const part = flight(room, index);
+    const run = (part.alongY ? part.length : part.width) - 0.6;
     const steps = 16;
     const tread = run / steps;
     const rise = LEVEL_HEIGHT / steps;
@@ -637,11 +703,13 @@ function addStairs(room) {
 
     for (let k = 0; k < steps; k++) {
         const height = (k + 1) * rise;
-        const along = 0.3 + (k + 0.5) * tread;
+        const along = part.up ? 0.3 + (k + 0.5) * tread : run + 0.3 - (k + 0.5) * tread;
 
-        collisionMeshes.push(alongY
-            ? addBox(room.width - 0.6, height, tread, stepMaterial, room.x + room.width / 2, height / 2, room.y + along)
-            : addBox(tread, height, room.length - 0.6, stepMaterial, room.x + along, height / 2, room.y + room.length / 2));
+        const step = part.alongY
+            ? addBox(part.width - 0.3, height, tread, stepMaterial, part.x + part.width / 2, height / 2, part.y + along)
+            : addBox(tread, height, part.length - 0.3, stepMaterial, part.x + along, height / 2, part.y + part.length / 2);
+        step.userData.step = true;
+        collisionMeshes.push(step);
     }
 }
 
@@ -652,28 +720,26 @@ function buildLevel(level, index, isTop, hasLevelAbove, selectedRoomId) {
     currentHouse = level;
 
     for (const room of level.rooms) {
-        const stairwell = room.type === "stairs" && index > 0;
+        const solid = room.type === "stairs" && index > 0 ? flight(room, index) : room;
 
-        if (index > 0 && !stairwell) addBox(room.width, 0.5, room.length, material("#d6d0c4"), room.x + room.width / 2, -0.25, room.y + room.length / 2);
+        if (index > 0) addBox(solid.width, 0.5, solid.length, material("#d6d0c4"), solid.x + solid.width / 2, -0.25, solid.y + solid.length / 2);
 
-        if (!stairwell) {
-            const floor = addBox(room.width, 0.12, room.length, floorMaterial(room, isTop && room.id === selectedRoomId), room.x + room.width / 2, 0.06, room.y + room.length / 2);
-            if (isTop) {
-                floor.userData.roomId = room.id;
-                floor.userData.paint = { target: "floor", roomId: room.id, name: room.name };
-            }
+        const floor = addBox(solid.width, 0.12, solid.length, floorMaterial(room, room.id === selectedRoomId), solid.x + solid.width / 2, 0.06, solid.y + solid.length / 2);
+        floor.userData.roomId = room.id;
+        floor.userData.paint = { target: "floor", roomId: room.id, name: room.name };
+
+        if (room.type === "stairs" && hasLevelAbove) addStairs(room, index);
+        if (room.type === "terrace" || (walking ? index !== Math.round(walkBase / LEVEL_HEIGHT) : !isTop)) continue;
+
+        if (isTop) {
+            const label = makeLabel(room.name);
+            label.position.set(room.x + room.width / 2, base + WALL_HEIGHT + 2, length - room.y - room.length / 2);
+            labelGroup.add(label);
+
+            const ceiling = addBox(room.width + 0.2, 0.4, room.length + 0.2, material("#faf8f3"), room.x + room.width / 2, WALL_HEIGHT + 0.2, room.y + room.length / 2);
+            ceiling.castShadow = false;
+            ceilings.push(ceiling);
         }
-
-        if (room.type === "stairs" && hasLevelAbove) addStairs(room);
-        if (!isTop) continue;
-
-        const label = makeLabel(room.name);
-        label.position.set(room.x + room.width / 2, base + WALL_HEIGHT + 2, length - room.y - room.length / 2);
-        labelGroup.add(label);
-
-        const ceiling = addBox(room.width + 0.2, 0.4, room.length + 0.2, material("#faf8f3"), room.x + room.width / 2, WALL_HEIGHT + 0.2, room.y + room.length / 2);
-        ceiling.castShadow = false;
-        ceilings.push(ceiling);
 
         const lamp = new THREE.PointLight(0xfff1dd, 6, Math.max(room.width, room.length) * 1.5, 1);
         lamp.position.set(room.x + room.width / 2, WALL_HEIGHT - 1, room.y + room.length / 2);
@@ -708,7 +774,7 @@ function buildLevel(level, index, isTop, hasLevelAbove, selectedRoomId) {
         addWall(wall, level);
     }
 
-    if (!isTop) collisionMeshes.length = firstCollision;
+    if (!isTop && !walking) collisionMeshes.length = firstCollision;
 }
 
 function scaleBlock(block) {
@@ -738,6 +804,7 @@ function update3DHouse(realHouse, selectedRoomId = null, levelIndex = 0) {
     const house = { plot };
     const { width, length } = plot;
     const shown = Math.min(levelIndex, levels.length - 1);
+    const top = walking ? levels.length - 1 : shown;
 
     houseGroup.clear();
     labelGroup.clear();
@@ -745,7 +812,9 @@ function update3DHouse(realHouse, selectedRoomId = null, levelIndex = 0) {
     ceilings = [];
     lastSelected = selectedRoomId;
     lastLevel = shown;
-    walkBase = shown * LEVEL_HEIGHT;
+    lastHouse = realHouse;
+    builtLevels = levels;
+    if (!walking) walkBase = shown * LEVEL_HEIGHT;
     shownHouse = { plot, ...levels[shown] };
 
     houseGroup.scale.set(1, 1, -1);
@@ -754,16 +823,17 @@ function update3DHouse(realHouse, selectedRoomId = null, levelIndex = 0) {
     buildGroup = houseGroup;
     addBox(width, 0.2, length, material("#d6d0c4"), width / 2, -0.1, length / 2);
 
-    levels.slice(0, shown + 1).forEach((level, index) => {
+    levels.slice(0, top + 1).forEach((level, index) => {
         buildGroup = new THREE.Group();
         buildGroup.position.y = index * LEVEL_HEIGHT;
         houseGroup.add(buildGroup);
-        buildLevel({ plot: house.plot, ...level }, index, index === shown, index < levels.length - 1, selectedRoomId);
+        buildLevel({ plot: house.plot, ...level }, index, index === top, index < levels.length - 1, selectedRoomId);
     });
 
     buildGroup = houseGroup;
     labelGroup.visible = show.labels && !walking;
     addSurroundings(house);
+    houseGroup.updateMatrixWorld(true);
 
     sun.position.set(width / 2 + 40, 70, length / 2 + 30);
     sun.target.position.set(width / 2, 0, length / 2);
@@ -806,11 +876,13 @@ window.addEventListener("keydown", event => {
 const roomHud = document.getElementById("roomHud");
 
 function showRoomHud() {
-    const house = shownHouse;
+    const floor = Math.min(builtLevels.length - 1, Math.round(walkBase / LEVEL_HEIGHT));
+    const level = builtLevels[floor];
     const x = camera.position.x;
-    const y = house ? house.plot.length - camera.position.z : 0;
-    const found = walking && house && house.rooms.find(item => x >= item.x && x <= item.x + item.width && y >= item.y && y <= item.y + item.length);
-    const room = found && (window.nirmanHouse.rooms.find(item => item.id === found.id) || found);
+    const y = shownHouse ? shownHouse.plot.length - camera.position.z : 0;
+    const found = walking && level && level.rooms.find(item => x >= item.x && x <= item.x + item.width && y >= item.y && y <= item.y + item.length);
+    const realRooms = window.nirmanHouse?.levels?.[floor]?.rooms || [];
+    const room = found && (realRooms.find(item => item.id === found.id) || found);
 
     roomHud.hidden = !room;
     if (room) roomHud.textContent = `${room.name} · ${room.width} × ${room.length} ft (${Math.round(room.width * room.length)} sq ft)`;
@@ -821,7 +893,7 @@ function animate() {
     showRoomHud();
 
     const now = performance.now();
-    const delta = Math.min((now - lastTime) / 1000, 0.05);
+    const delta = Math.min((now - lastTime) / 1000, 0.1);
     lastTime = now;
 
     if (walking) walk(delta);
