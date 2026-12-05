@@ -203,17 +203,6 @@
             "id": "kitchenWindow4"
           }
         ],
-        "fixtures": [
-          {
-            "length": 2,
-            "width": 2,
-            "x": 19,
-            "id": "shaft1",
-            "locked": true,
-            "type": "shaft",
-            "y": 30
-          }
-        ],
         "name": "Ground floor",
         "areas": [],
         "wallOpenings": [
@@ -417,18 +406,7 @@
             "wall": "top"
           }
         ],
-        "areas": [],
-        "fixtures": [
-          {
-            "length": 2,
-            "width": 2,
-            "x": 19,
-            "id": "shaft1_f1",
-            "locked": true,
-            "type": "shaft",
-            "y": 30
-          }
-        ]
+        "areas": []
       }
     ]
   }

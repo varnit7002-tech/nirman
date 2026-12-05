@@ -122,7 +122,7 @@ function keepClear(house) {
         if (segment) zones.push({ ...around(segment, 1.5), forTall: true });
     }
 
-    for (const block of [...(house.fixtures || []), ...(house.areas || [])]) zones.push({ ...block, forAll: true });
+    for (const block of house.areas || []) zones.push({ ...block, forAll: true });
 
     return zones;
 }

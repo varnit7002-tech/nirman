@@ -78,11 +78,11 @@ function generateHouse(width, length, bedrooms, hallLength) {
     }
 
     const kitchenY = backY + rightBeds * rightBedLength;
-    const shaftY = kitchenY + kitchenLength;
+    const kitchenEndY = kitchenY + kitchenLength;
 
     rooms.push(
         { id: "kitchen", name: "Kitchen", type: "kitchen", x: rightX, y: kitchenY, width: rightWidth, length: kitchenLength, wet: true },
-        { id: "bath1", name: "Bathroom", type: "bathroom", x: rightX, y: shaftY + 2, width: rightWidth, length: y1 - shaftY - 2, wet: true, locked: true }
+        { id: "bath1", name: "Bathroom", type: "bathroom", x: rightX, y: kitchenEndY + 2, width: rightWidth, length: y1 - kitchenEndY - 2, wet: true, locked: true }
     );
 
     if (rooms.some(room => Math.min(room.width, room.length) < (MIN_SIZE[room.type] || 3))) return null;
@@ -137,7 +137,6 @@ function generateHouse(width, length, bedrooms, hallLength) {
     return {
         plot: { width, length, unit: "ft", roadSide: "front", setbacks: { left: side, right: side, front, rear }, coveragePercent: 70 },
         rooms: rooms.map(room => ({ wet: false, locked: false, ...room })),
-        fixtures: [{ id: "shaft1", type: "shaft", x: rightX, y: shaftY, width: 2, length: 2, locked: true }],
         doors,
         wallOpenings: hasPassage ? [{ id: "hallPassageOpening", roomId: "hall", wall: "top", offset: passageX - x0, width: passageWidth, height: 10 }] : [],
         windows

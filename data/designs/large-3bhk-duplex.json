@@ -3,26 +3,6 @@
     "levels": [
       {
         "name": "Ground floor",
-        "fixtures": [
-          {
-            "type": "shaft",
-            "x": 8,
-            "length": 2,
-            "y": 23,
-            "id": "shaft1",
-            "width": 2,
-            "locked": true
-          },
-          {
-            "id": "shaft2",
-            "length": 2,
-            "x": 19.5,
-            "width": 2,
-            "type": "shaft",
-            "y": 27,
-            "locked": true
-          }
-        ],
         "wallOpenings": [
           {
             "wall": "top",
@@ -740,27 +720,7 @@
             "offset": 0
           }
         ],
-        "areas": [],
-        "fixtures": [
-          {
-            "type": "shaft",
-            "x": 8,
-            "length": 2,
-            "y": 23,
-            "id": "shaft1_f1",
-            "width": 2,
-            "locked": true
-          },
-          {
-            "id": "shaft2_f1",
-            "length": 2,
-            "x": 19.5,
-            "width": 2,
-            "type": "shaft",
-            "y": 27,
-            "locked": true
-          }
-        ]
+        "areas": []
       }
     ],
     "plot": {

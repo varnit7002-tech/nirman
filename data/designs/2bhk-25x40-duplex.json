@@ -201,17 +201,6 @@
             "width": 3.5,
             "roomId": "hall"
           }
-        ],
-        "fixtures": [
-          {
-            "type": "shaft",
-            "width": 2,
-            "locked": true,
-            "id": "shaft1",
-            "length": 2,
-            "x": 16,
-            "y": 29.5
-          }
         ]
       },
       {
@@ -404,18 +393,7 @@
             "roomId": "hall_f1"
           }
         ],
-        "areas": [],
-        "fixtures": [
-          {
-            "type": "shaft",
-            "width": 2,
-            "locked": true,
-            "id": "shaft1_f1",
-            "length": 2,
-            "x": 16,
-            "y": 29.5
-          }
-        ]
+        "areas": []
       }
     ],
     "plot": {

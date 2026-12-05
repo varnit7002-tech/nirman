@@ -59,17 +59,6 @@
             "roomId": "kitchen"
           }
         ],
-        "fixtures": [
-          {
-            "locked": true,
-            "y": 33.5,
-            "length": 2,
-            "width": 2,
-            "x": 19,
-            "id": "shaft1",
-            "type": "shaft"
-          }
-        ],
         "areas": [],
         "name": "Ground floor",
         "doors": [
@@ -404,18 +393,7 @@
             "width": 3.5
           }
         ],
-        "areas": [],
-        "fixtures": [
-          {
-            "locked": true,
-            "y": 33.5,
-            "length": 2,
-            "width": 2,
-            "x": 19,
-            "id": "shaft1_f1",
-            "type": "shaft"
-          }
-        ]
+        "areas": []
       }
     ],
     "plot": {

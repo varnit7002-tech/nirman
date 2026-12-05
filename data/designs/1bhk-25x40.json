@@ -143,18 +143,7 @@
           }
         ],
         "wallOpenings": [],
-        "areas": [],
-        "fixtures": [
-          {
-            "id": "shaft1",
-            "type": "shaft",
-            "x": 14.5,
-            "y": 29.5,
-            "width": 2,
-            "length": 2,
-            "locked": true
-          }
-        ]
+        "areas": []
       }
     ]
   }

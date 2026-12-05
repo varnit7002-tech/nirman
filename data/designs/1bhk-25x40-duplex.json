@@ -2,17 +2,6 @@
   "house": {
     "levels": [
       {
-        "fixtures": [
-          {
-            "width": 2,
-            "length": 2,
-            "type": "shaft",
-            "y": 29.5,
-            "x": 14.5,
-            "id": "shaft1",
-            "locked": true
-          }
-        ],
         "areas": [],
         "wallOpenings": [],
         "name": "Ground floor",
@@ -304,18 +293,7 @@
           }
         ],
         "wallOpenings": [],
-        "areas": [],
-        "fixtures": [
-          {
-            "width": 2,
-            "length": 2,
-            "type": "shaft",
-            "y": 29.5,
-            "x": 14.5,
-            "id": "shaft1_f1",
-            "locked": true
-          }
-        ]
+        "areas": []
       }
     ],
     "plot": {

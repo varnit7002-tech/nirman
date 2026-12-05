@@ -164,17 +164,6 @@
           }
         ],
         "name": "Ground floor",
-        "fixtures": [
-          {
-            "type": "shaft",
-            "width": 2,
-            "locked": true,
-            "id": "shaft1",
-            "x": 16.5,
-            "y": 36.5,
-            "length": 2
-          }
-        ],
         "rooms": [
           {
             "wet": false,
@@ -495,18 +484,7 @@
             "roomId": "hall_f1"
           }
         ],
-        "areas": [],
-        "fixtures": [
-          {
-            "type": "shaft",
-            "width": 2,
-            "locked": true,
-            "id": "shaft1_f1",
-            "x": 16.5,
-            "y": 36.5,
-            "length": 2
-          }
-        ]
+        "areas": []
       }
     ]
   }
