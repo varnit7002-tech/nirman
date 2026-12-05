@@ -581,7 +581,7 @@ function buildLevel(level, index, isTop, hasLevelAbove, selectedRoomId) {
         for (const item of planFurniture(level)) {
             for (const box of furnitureBoxes(item)) {
                 const mesh = addBox(box.width, box.height, box.length, material(box.color, { roughness: 0.7 }), box.x, box.bottom + box.height / 2 + 0.12, box.y);
-                if (box.bottom < 1) collisionMeshes.push(mesh);
+                if (box.bottom < 1 && box.height > 0.2) collisionMeshes.push(mesh);
             }
         }
     }
