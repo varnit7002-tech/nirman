@@ -569,7 +569,18 @@ function makeStairs(by) {
     const axis = hall.width >= hall.length ? "x" : "y";
     const size = axis === "x" ? "width" : "length";
     const width = hall[size] - 6 >= MIN_SIZE.living ? 6 : 4;
-    const message = cutRoom(hall, axis, hall[axis] + hall[size] - width, "Stairs", by);
+    const ends = [
+        { at: hall[axis] + hall[size] - width, side: "second", strip: { ...hall, [axis]: hall[axis] + hall[size] - width, [size]: width } },
+        { at: hall[axis] + width, side: "first", strip: { ...hall, [size]: width } }
+    ];
+    const doorsOnStrip = strip => allItems().filter(({ item, list }) => list !== "windows" && findRoom(item.roomId)).filter(({ item }) => {
+        const segment = itemSegment(item);
+        const edges = segment.alongX ? [strip.y, strip.y + strip.length] : [strip.x, strip.x + strip.width];
+        const span = segment.alongX ? [strip.x, strip.x + strip.width] : [strip.y, strip.y + strip.length];
+        return edges.some(edge => Math.abs(edge - segment.line) < EPSILON) && spansOverlap(span, [segment.start, segment.end]);
+    }).length;
+    const end = ends.sort((a, b) => doorsOnStrip(a.strip) - doorsOnStrip(b.strip))[0];
+    const message = cutRoom(hall, axis, end.at, "Stairs", by, end.side);
     if (!message.startsWith("Done")) return `There is no room for stairs yet: ${message}`;
 
     const stairs = top.rooms.find(room => room.type === "stairs");

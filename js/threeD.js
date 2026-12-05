@@ -3,7 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import { planFurniture, furnitureBoxes } from "./furniture.js";
 
-const ROOM_SCALE = 2;
+const ROOM_SCALE = 1;
 const WALL_HEIGHT = 10;
 const LEVEL_HEIGHT = 10.5;
 const OUTER_WALL = 0.75;
@@ -11,10 +11,10 @@ const INNER_WALL = 0.375;
 const DOOR_HEIGHT = 7;
 const EYE_HEIGHT = 5.25;
 const PARAPET_HEIGHT = 3.5;
-const STEP_UP = 1.2;
+const STEP_UP = 1.5;
 const PLAYER_RADIUS = 0.3;
-const WALK_SPEED = 10;
-const RUN_SPEED = 18;
+const WALK_SPEED = 5.5;
+const RUN_SPEED = 10;
 const EPSILON = 0.001;
 const ROOM_COLORS = {
     living: "#e6c9a8", bedroom: "#b5d8f0", passage: "#d5d5d5", kitchen: "#b8dfb8", bathroom: "#a8dce8",
@@ -570,27 +570,30 @@ function addWallPiece(wall, start, end, bottom, top, pieceMaterial = wallMateria
     const thickness = outer ? OUTER_WALL : INNER_WALL;
     const shift = outer ? (sideA ? 1 : -1) * thickness / 2 : 0;
 
-    if (outer && Math.abs(start - wall.start) < EPSILON) start -= thickness;
-    if (outer && Math.abs(end - wall.end) < EPSILON) end += thickness;
-
+    const cornerAtStart = outer && Math.abs(start - wall.start) < EPSILON;
+    const cornerAtEnd = outer && Math.abs(end - wall.end) < EPSILON;
     const y = (bottom + top) / 2;
-    const center = (start + end) / 2;
 
-    const slab = (depth, offset, slabMaterial) => wall.horizontal
-        ? addBox(end - start, top - bottom, depth, slabMaterial, center, y, wall.coordinate + shift + offset)
-        : addBox(depth, top - bottom, end - start, slabMaterial, wall.coordinate + shift + offset, y, center);
+    const slab = (depth, offset, slabMaterial, grow = 0) => {
+        const from = start - (cornerAtStart ? grow : 0);
+        const to = end + (cornerAtEnd ? grow : 0);
+        return wall.horizontal
+            ? addBox(to - from, top - bottom, depth, slabMaterial, (from + to) / 2, y, wall.coordinate + shift + offset)
+            : addBox(depth, top - bottom, to - from, slabMaterial, wall.coordinate + shift + offset, y, (from + to) / 2);
+    };
 
     if (pieceMaterial !== wallMaterial) {
         collisionMeshes.push(slab(thickness, 0, pieceMaterial));
     } else {
         for (const [room, side] of [[sideA, -1], [sideB, 1]]) {
-            const face = slab(thickness / 2, side * thickness / 4, paint(room ? room.wallColor || WALL_COLOR : currentHouse.plot.exteriorColor || OUTSIDE_COLOR));
+            const face = slab(thickness / 2, side * thickness / 4, paint(room ? room.wallColor || WALL_COLOR : currentHouse.plot.exteriorColor || OUTSIDE_COLOR), room ? thickness / 2 : thickness);
             face.userData.paint = room ? { target: "wall", roomId: room.id, name: room.name } : { target: "exterior" };
             collisionMeshes.push(face);
         }
     }
 
     if (bottom === 0 && pieceMaterial === wallMaterial) {
+        const center = (start + end) / 2;
         if (wall.horizontal) addBox(end - start, 0.35, thickness + 0.06, skirtingMaterial, center, 0.3, wall.coordinate + shift);
         else addBox(thickness + 0.06, 0.35, end - start, skirtingMaterial, wall.coordinate + shift, 0.3, center);
     }
@@ -689,8 +692,8 @@ function flight(room, index) {
 function heightOnFlight(part, x, y) {
     const length = part.alongY ? part.length : part.width;
     const fromLow = part.alongY ? y - part.y : x - part.x;
-    const along = (part.up ? fromLow : length - fromLow) - 0.6;
-    return THREE.MathUtils.clamp(along / (length - 1.2), 0, 1);
+    const share = THREE.MathUtils.clamp(((part.up ? fromLow : length - fromLow) - 0.3) / (length - 0.6), 0, 1);
+    return share > 0.94 ? 1 : share < 0.06 ? 0 : share;
 }
 
 function addStairs(room, index) {
