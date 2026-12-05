@@ -478,3 +478,20 @@ body {
     border-color: #0f766e;
     background: #0f766e;
 }
+
+.export-menu summary {
+    list-style: none;
+}
+
+.export-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.export-menu[open] summary {
+    margin-bottom: 6px;
+    border-color: var(--blue);
+}
+
+.export-menu .tool-button + .tool-button {
+    margin-top: 6px;
+}

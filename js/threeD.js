@@ -680,6 +680,11 @@ function update3DHouse(realHouse, selectedRoomId = null, levelIndex = 0) {
 
 window.update3DHouse = update3DHouse;
 
+window.capture3D = () => {
+    renderer.render(scene, camera);
+    return renderer.domElement.toDataURL("image/jpeg", 0.85);
+};
+
 window.addEventListener("resize", fitCamera);
 
 const fullScreenButton = document.getElementById("fullScreenToggle");
