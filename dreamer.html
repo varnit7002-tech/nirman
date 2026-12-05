@@ -16,6 +16,18 @@
             <p class="hint" id="myId"></p>
         </div>
 
+        <section class="header-search">
+            <form class="people-search" id="peopleSearch">
+                <select name="role" aria-label="Who are you looking for?">
+                    <option value="architect">Architect</option>
+                    <option value="dreamer">Dreamer</option>
+                </select>
+                <input name="username" placeholder="Find someone by @username" autocomplete="off" aria-label="Username">
+                <button class="button" type="submit">🔎 Find</button>
+            </form>
+            <div id="peopleResult"></div>
+        </section>
+
         <div class="top-right">
             <div class="top-actions">
                 <button class="link-button" id="switchRoleButton">⇄ Switch to Architect</button>
@@ -35,19 +47,6 @@
     </header>
 
     <main>
-        <section class="people-section">
-            <h2>Find an architect or a dreamer</h2>
-            <form class="people-search" id="peopleSearch">
-                <select name="role" aria-label="Who are you looking for?">
-                    <option value="architect">Architect</option>
-                    <option value="dreamer">Dreamer</option>
-                </select>
-                <input name="username" placeholder="@username" autocomplete="off" aria-label="Username">
-                <button class="button" type="submit">🔎 Find</button>
-            </form>
-            <div id="peopleResult"></div>
-        </section>
-
         <section id="projectsSection" hidden>
             <h2>🤝 Projects with your architect</h2>
             <p class="hint">Shared: your architect sees every change and message.</p>
