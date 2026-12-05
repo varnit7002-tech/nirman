@@ -1,8 +1,8 @@
 ## 🏗️ What Is Nirman?
 
-**Try it live:** https://nirman-35138.web.app
+**Try it live:** https://varnit7002-tech.github.io/nirman/
 
-[![Deploy to Firebase Hosting](https://github.com/varnit7002-tech/nirman/actions/workflows/deploy.yml/badge.svg)](https://github.com/varnit7002-tech/nirman/actions/workflows/deploy.yml)
+[![Deploy to GitHub Pages](https://github.com/varnit7002-tech/nirman/actions/workflows/deploy.yml/badge.svg)](https://github.com/varnit7002-tech/nirman/actions/workflows/deploy.yml)
 
 **Your dream home, designed through conversation.**
 
