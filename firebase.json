@@ -1,10 +1,31 @@
 {
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "**/.*",
+      ".github/**",
+      "**/node_modules/**",
+      "NOTES.md",
+      "README.md",
+      "docs/**",
+      "design/**",
+      "tests/**"
+    ]
+  },
   "firestore": {
     "rules": "firestore.rules"
   },
   "emulators": {
-    "auth": { "port": 9099 },
-    "firestore": { "port": 8080 },
-    "ui": { "enabled": false }
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "ui": {
+      "enabled": false
+    }
   }
 }
