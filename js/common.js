@@ -24,6 +24,26 @@ function prepareHouse(house) {
     return house;
 }
 
+function applyPaint(house, { target, roomId, color }) {
+    if (target === "exterior") {
+        if (color) house.plot.exteriorColor = color;
+        else delete house.plot.exteriorColor;
+        return "the outside walls";
+    }
+
+    const room = house.levels.flatMap(level => level.rooms).find(item => item.id === roomId);
+    if (!room) return null;
+
+    const field = target === "floor" ? "floorColor" : "wallColor";
+    if (color) room[field] = color;
+    else delete room[field];
+    return `the ${room.name} ${target === "floor" ? "floor" : "walls"}`;
+}
+
+function findDoor(house, id) {
+    return house.levels.flatMap(level => level.doors || []).find(door => door.id === id) || null;
+}
+
 function findDesign(id) {
     const custom = /^custom-([\d.]+)x([\d.]+)-(\d)$/.exec(id || "");
     if (custom) return makeCustomDesign(Number(custom[1]), Number(custom[2]), Number(custom[3]));

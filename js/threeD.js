@@ -116,6 +116,7 @@ const FLOOR_TEXTURES = {
 const FLOOR_FOR_TYPE = { bedroom: "wood", study: "wood", living: "stone", passage: "stone", kitchen: "tiles", bathroom: "tiles" };
 
 function floorMaterial(room, selected) {
+    if (room.floorColor) return material(room.floorColor, selected ? { emissive: "#1d4ed8", emissiveIntensity: 0.3 } : {});
     const texture = FLOOR_TEXTURES[FLOOR_FOR_TYPE[room.type]];
     if (!texture) return material(selected ? "#4b9cff" : ROOM_COLORS[room.type] || "#ffffff", selected ? { emissive: "#1d4ed8", emissiveIntensity: 0.35 } : {});
 
@@ -147,13 +148,19 @@ function makeLabel(text) {
     sprite.renderOrder = 10;
     return sprite;
 }
-const wallMaterial = material("#f2ede3");
+const WALL_COLOR = "#f2ede3";
+const OUTSIDE_COLOR = "#e7e0d2";
+const PAINTS = ["#f2ede3", "#ffffff", "#fde68a", "#fecaca", "#bbf7d0", "#bfdbfe", "#ddd6fe", "#fed7aa", "#d6d3d1", "#9ca3af", "#a3a380", "#7c5c3b"];
+const wallMaterial = material(WALL_COLOR);
+const paintMaterials = new Map();
+const paint = color => paintMaterials.get(color) || paintMaterials.set(color, material(color)).get(color);
 const skirtingMaterial = material("#8b7355");
 const frameMaterial = material("#f5f5f5");
 const glassMaterial = new THREE.MeshPhysicalMaterial({ color: "#83c9e8", transparent: true, opacity: 0.55, roughness: 0.15 });
 
 const moving = { forward: false, backward: false, left: false, right: false };
 let walking = false;
+let paintingWhileWalking = false;
 let running = false;
 let collisionMeshes = [];
 let cameraReady = false;
@@ -186,6 +193,7 @@ function setWalking(on) {
     labelGroup.visible = show.labels && !on;
     controls.enabled = !on;
     outsideButton.classList.toggle("active", !on);
+    container.classList.toggle("walking", on);
     insideButton.classList.toggle("active", on);
 }
 
@@ -243,13 +251,16 @@ for (const name of Object.keys(show)) {
 }
 
 outsideButton.addEventListener("click", () => {
+    paintingWhileWalking = false;
+    palette.hidden = true;
     if (walker.isLocked) walker.unlock();
     setWalking(false);
 });
 
 walker.addEventListener("unlock", () => {
-    setWalking(false);
     Object.keys(moving).forEach(key => moving[key] = false);
+    if (paintingWhileWalking) return;
+    setWalking(false);
 
     const direction = new THREE.Vector3();
     camera.getWorldDirection(direction);
@@ -315,25 +326,104 @@ renderer.domElement.addEventListener("pointerdown", event => {
     pointerDown = { x: event.clientX, y: event.clientY };
 });
 
+const palette = document.createElement("div");
+palette.className = "paint-palette";
+palette.hidden = true;
+container.appendChild(palette);
+
+function closePalette() {
+    palette.hidden = true;
+    if (!paintingWhileWalking) return;
+    paintingWhileWalking = false;
+    if (walking) walker.lock();
+}
+
+function showPalette(target, x, y) {
+    const title = target.target === "exterior" ? "Outside walls" : `${target.name} ${target.target === "floor" ? "floor" : "walls"}`;
+    const choose = color => {
+        window.dispatchEvent(new CustomEvent("nirman:3d-paint", { detail: { ...target, color } }));
+        closePalette();
+    };
+
+    const heading = document.createElement("div");
+    heading.className = "paint-title";
+    heading.textContent = `🎨 ${title}`;
+
+    const close = document.createElement("button");
+    close.textContent = "✕";
+    close.title = "Close";
+    close.addEventListener("click", closePalette);
+    heading.appendChild(close);
+
+    const swatches = PAINTS.map(color => {
+        const swatch = document.createElement("button");
+        swatch.className = "paint-swatch";
+        swatch.style.background = color;
+        swatch.title = color;
+        swatch.addEventListener("click", () => choose(color));
+        return swatch;
+    });
+
+    const custom = document.createElement("input");
+    custom.type = "color";
+    custom.title = "Any colour";
+    custom.value = WALL_COLOR;
+    custom.addEventListener("change", () => choose(custom.value));
+
+    const reset = document.createElement("button");
+    reset.className = "paint-reset";
+    reset.textContent = "Default";
+    reset.addEventListener("click", () => choose(null));
+
+    palette.replaceChildren(heading, ...swatches, custom, reset);
+    palette.hidden = false;
+
+    const box = container.getBoundingClientRect();
+    palette.style.left = `${Math.min(Math.max(8, x - box.left), box.width - palette.offsetWidth - 8)}px`;
+    palette.style.top = `${Math.min(Math.max(8, y - box.top), box.height - palette.offsetHeight - 8)}px`;
+}
+
+function hitAt(pointer) {
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster.intersectObjects(houseGroup.children, true)
+        .find(item => item.object.userData.doorId || item.object.userData.paint || item.object.userData.roomId);
+}
+
+function useClick(hit, x, y) {
+    if (!hit) return closePalette();
+    const data = hit.object.userData;
+
+    if (data.doorId) {
+        closePalette();
+        return window.dispatchEvent(new CustomEvent("nirman:3d-door", { detail: { id: data.doorId } }));
+    }
+
+    if (data.roomId) window.dispatchEvent(new CustomEvent("nirman:3d-select", { detail: { type: "room", id: data.roomId } }));
+
+    if (data.paint) {
+        if (walker.isLocked) {
+            paintingWhileWalking = true;
+            walker.unlock();
+        }
+        showPalette(data.paint, x, y);
+    }
+}
+
 renderer.domElement.addEventListener("click", event => {
-    if (walking || !pointerDown) return;
+    if (walker.isLocked) {
+        const box = container.getBoundingClientRect();
+        return useClick(hitAt(new THREE.Vector2(0, 0)), box.left + box.width / 2, box.top + box.height / 2);
+    }
+
+    if (touchWalking || !pointerDown) return;
     if (Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) > 5) return;
 
     const rect = renderer.domElement.getBoundingClientRect();
-    const pointer = new THREE.Vector2(
+    useClick(hitAt(new THREE.Vector2(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
         -((event.clientY - rect.top) / rect.height) * 2 + 1
-    );
-
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(pointer, camera);
-
-    const hit = raycaster.intersectObjects(houseGroup.children, true).find(item => item.object.userData.roomId);
-    if (!hit) return;
-
-    window.dispatchEvent(new CustomEvent("nirman:3d-select", {
-        detail: { type: "room", id: hit.object.userData.roomId }
-    }));
+    )), event.clientX, event.clientY);
 });
 
 function addBox(width, height, depth, boxMaterial, x, y, z) {
@@ -418,7 +508,7 @@ function getOpeningsOnWall(wall, house) {
 }
 
 function roomAt(x, y) {
-    return currentHouse.rooms.some(room => x > room.x && x < room.x + room.width && y > room.y && y < room.y + room.length);
+    return currentHouse.rooms.find(room => x > room.x && x < room.x + room.width && y > room.y && y < room.y + room.length) || null;
 }
 
 function addWallPiece(wall, start, end, bottom, top, pieceMaterial = wallMaterial) {
@@ -427,7 +517,7 @@ function addWallPiece(wall, start, end, bottom, top, pieceMaterial = wallMateria
     const middle = (start + end) / 2;
     const sideA = wall.horizontal ? roomAt(middle, wall.coordinate - 0.3) : roomAt(wall.coordinate - 0.3, middle);
     const sideB = wall.horizontal ? roomAt(middle, wall.coordinate + 0.3) : roomAt(wall.coordinate + 0.3, middle);
-    const outer = sideA !== sideB;
+    const outer = !sideA !== !sideB;
     const thickness = outer ? OUTER_WALL : INNER_WALL;
     const shift = outer ? (sideA ? 1 : -1) * thickness / 2 : 0;
 
@@ -437,9 +527,19 @@ function addWallPiece(wall, start, end, bottom, top, pieceMaterial = wallMateria
     const y = (bottom + top) / 2;
     const center = (start + end) / 2;
 
-    collisionMeshes.push(wall.horizontal
-        ? addBox(end - start, top - bottom, thickness, pieceMaterial, center, y, wall.coordinate + shift)
-        : addBox(thickness, top - bottom, end - start, pieceMaterial, wall.coordinate + shift, y, center));
+    const slab = (depth, offset, slabMaterial) => wall.horizontal
+        ? addBox(end - start, top - bottom, depth, slabMaterial, center, y, wall.coordinate + shift + offset)
+        : addBox(depth, top - bottom, end - start, slabMaterial, wall.coordinate + shift + offset, y, center);
+
+    if (pieceMaterial !== wallMaterial) {
+        collisionMeshes.push(slab(thickness, 0, pieceMaterial));
+    } else {
+        for (const [room, side] of [[sideA, -1], [sideB, 1]]) {
+            const face = slab(thickness / 2, side * thickness / 4, paint(room ? room.wallColor || WALL_COLOR : currentHouse.plot.exteriorColor || OUTSIDE_COLOR));
+            face.userData.paint = room ? { target: "wall", roomId: room.id, name: room.name } : { target: "exterior" };
+            collisionMeshes.push(face);
+        }
+    }
 
     if (bottom === 0 && pieceMaterial === wallMaterial) {
         if (wall.horizontal) addBox(end - start, 0.35, thickness + 0.06, skirtingMaterial, center, 0.3, wall.coordinate + shift);
@@ -487,6 +587,7 @@ function addDoor(wall, opening) {
     );
     panel.position.set(wall.horizontal ? swing * width / 2 : 0, DOOR_HEIGHT / 2, wall.horizontal ? 0 : swing * width / 2);
     panel.userData.openDoor = door.isOpen;
+    panel.userData.doorId = door.id;
 
     if (door.isOpen) {
         pivot.rotation.y = (wall.horizontal ? -opening.inward : opening.inward) * swing * Math.PI / 2;
@@ -557,7 +658,10 @@ function buildLevel(level, index, isTop, hasLevelAbove, selectedRoomId) {
 
         if (!stairwell) {
             const floor = addBox(room.width, 0.12, room.length, floorMaterial(room, isTop && room.id === selectedRoomId), room.x + room.width / 2, 0.06, room.y + room.length / 2);
-            if (isTop) floor.userData.roomId = room.id;
+            if (isTop) {
+                floor.userData.roomId = room.id;
+                floor.userData.paint = { target: "floor", roomId: room.id, name: room.name };
+            }
         }
 
         if (room.type === "stairs" && hasLevelAbove) addStairs(room);

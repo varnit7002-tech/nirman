@@ -495,3 +495,72 @@ body {
 .export-menu .tool-button + .tool-button {
     margin-top: 6px;
 }
+
+.paint-palette {
+    position: absolute;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(6, 28px);
+    gap: 6px;
+    padding: 10px;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.paint-palette[hidden] {
+    display: none;
+}
+
+.paint-title {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.paint-title button,
+.paint-reset {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    cursor: pointer;
+}
+
+.paint-swatch {
+    width: 28px;
+    height: 28px;
+    border: 1px solid #d1d5db;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.paint-palette input[type="color"] {
+    grid-column: span 3;
+    width: 100%;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+}
+
+.paint-reset {
+    grid-column: span 3;
+    font-size: 12px;
+}
+
+#threeView.walking::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
