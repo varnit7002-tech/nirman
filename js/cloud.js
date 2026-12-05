@@ -45,7 +45,13 @@ async function loadUser(authUser, name) {
     };
 
     await setDoc(ref, { email, name: cloud.user.name }, { merge: true });
+    if (cloud.user.username) await setDoc(doc(db, "usernames", cloud.user.username), publicCard(), { merge: true });
     return cloud.user;
+}
+
+function publicCard(changes = {}) {
+    const { uid, name, role, email, userNumber } = { ...cloud.user, ...changes };
+    return { uid, name, role, email, userNumber };
 }
 
 const cloud = {
@@ -81,7 +87,7 @@ const cloud = {
 
             const number = me.data()?.userNumber || counter.data()?.next || FIRST_USER_NUMBER;
             if (!me.data()?.userNumber) transaction.set(counterRef, { next: number + 1 }, { merge: true });
-            transaction.set(nameRef, { uid: cloud.user.uid });
+            transaction.set(nameRef, publicCard({ userNumber: number }));
             transaction.set(userRef, { username, userNumber: number }, { merge: true });
             return number;
         });
@@ -90,12 +96,8 @@ const cloud = {
     },
 
     async findUser(username) {
-        const entry = await cloud.getDoc(`usernames/${username}`);
-        const profile = entry && await cloud.getDoc(`users/${entry.uid}`);
-        if (!profile) return null;
-
-        const { name, email, role, userNumber } = profile;
-        return { uid: entry.uid, name, email, role, username, userNumber };
+        const card = await cloud.getDoc(`usernames/${username}`);
+        return card && { ...card, username };
     },
 
     async countUsers() {
@@ -104,6 +106,7 @@ const cloud = {
 
     saveUser(fields) {
         Object.assign(cloud.user, fields);
+        if ("role" in fields && cloud.user.username) cloud.saveDoc(`usernames/${cloud.user.username}`, { role: fields.role });
         return cloud.saveDoc(`users/${cloud.user.uid}`, fields);
     },
 

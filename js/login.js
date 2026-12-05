@@ -2,6 +2,8 @@ const loginMessage = document.getElementById("loginMessage");
 
 const ERRORS = {
     "auth/invalid-credential": "Wrong email or password.",
+    "auth/user-not-found": "Wrong email or password.",
+    "auth/wrong-password": "Wrong email or password.",
     "auth/email-already-in-use": "This email already has an account. Click \"Log in\".",
     "auth/weak-password": "The password needs at least 6 characters.",
     "auth/operation-not-allowed": "Email login is not switched on in Firebase yet.",
