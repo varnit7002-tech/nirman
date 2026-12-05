@@ -558,6 +558,20 @@ function moveStairDoor(level, stairs, end) {
     if (vertical === stairsRunAlongY(stairs)) door.offset = Math.max(0, end === "bottom" ? lowEnd : highEnd);
 }
 
+function offsetOffStrip(item, strip) {
+    const room = findRoom(item.roomId);
+    const segment = itemSegment(item);
+    const [wallStart, wallEnd] = segment.alongX ? [room.x, room.x + room.width] : [room.y, room.y + room.length];
+    const [stripStart, stripEnd] = segment.alongX ? [strip.x, strip.x + strip.width] : [strip.y, strip.y + strip.length];
+    const gaps = [[wallStart, Math.min(wallEnd, stripStart)], [Math.max(wallStart, stripEnd), wallEnd]]
+        .filter(([from, to]) => to - from >= item.width + 0.5);
+    if (gaps.length === 0) return null;
+
+    const [from, to] = gaps.sort((a, b) => Math.abs(a[0] - segment.start) - Math.abs(b[0] - segment.start))[0];
+    const start = Math.min(Math.max(segment.start, from + 0.25), to - 0.25 - item.width);
+    return snap(segment.alongX ? start - room.x : room.y + room.length - start - item.width);
+}
+
 function makeStairs(by) {
     const top = house.levels[activeLevel];
     const existing = top.rooms.find(room => room.type === "stairs");
@@ -578,8 +592,10 @@ function makeStairs(by) {
         const edges = segment.alongX ? [strip.y, strip.y + strip.length] : [strip.x, strip.x + strip.width];
         const span = segment.alongX ? [strip.x, strip.x + strip.width] : [strip.y, strip.y + strip.length];
         return edges.some(edge => Math.abs(edge - segment.line) < EPSILON) && spansOverlap(span, [segment.start, segment.end]);
-    }).length;
-    const end = ends.sort((a, b) => doorsOnStrip(a.strip) - doorsOnStrip(b.strip))[0];
+    }).map(({ item }) => ({ item, offset: offsetOffStrip(item, strip) }));
+    const stuck = strip => doorsOnStrip(strip).filter(door => door.offset === null).length;
+    const end = ends.sort((a, b) => stuck(a.strip) - stuck(b.strip))[0];
+    doorsOnStrip(end.strip).forEach(door => door.offset !== null && (door.item.offset = door.offset));
     const message = cutRoom(hall, axis, end.at, "Stairs", by, end.side);
     if (!message.startsWith("Done")) return `There is no room for stairs yet: ${message}`;
 
