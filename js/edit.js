@@ -13,7 +13,7 @@ const TOOL_HINTS = {
 };
 const TYPE_WORDS = [
     [/bed|guest/, "bedroom"], [/kitchen/, "kitchen"], [/bath|toilet|wash|wc/, "bathroom"], [/passage|corridor/, "passage"],
-    [/stair/, "stairs"], [/hall|living|drawing|lounge/, "living"], [/pooja|puja|mandir|prayer/, "pooja"], [/store|wardrobe|dress|closet/, "store"], [/study|office/, "study"]
+    [/stair/, "stairs"], [/terrace/, "terrace"], [/hall|living|drawing|lounge/, "living"], [/pooja|puja|mandir|prayer/, "pooja"], [/store|wardrobe|dress|closet/, "store"], [/study|office/, "study"]
 ];
 
 const FLOOR_NAMES = ["Ground floor", "First floor", "Second floor", "Third floor"];
@@ -543,25 +543,58 @@ function countRooms(type) {
     return house.levels.reduce((total, level) => total + level.rooms.filter(room => room.type === type).length, 0);
 }
 
+function stairsRunAlongY(room) {
+    return room.length >= room.width;
+}
+
+function moveStairDoor(level, stairs, end) {
+    const door = (level.doors || []).find(item => item.roomId === stairs.id);
+    if (!door) return;
+
+    const vertical = door.wall === "left" || door.wall === "right";
+    const length = vertical ? stairs.length : stairs.width;
+    const lowEnd = vertical ? length - door.width - 0.5 : 0.5;
+    const highEnd = vertical ? 0.5 : length - door.width - 0.5;
+    if (vertical === stairsRunAlongY(stairs)) door.offset = Math.max(0, end === "bottom" ? lowEnd : highEnd);
+}
+
+function makeStairs(by) {
+    const top = house.levels[activeLevel];
+    const existing = top.rooms.find(room => room.type === "stairs");
+    if (existing) return existing;
+
+    const hall = top.rooms.filter(room => !room.locked && room.type === "living").sort((a, b) => b.width * b.length - a.width * a.length)[0];
+    if (!hall) return "I need a hall to put the stairs in. Cut a 4 ft strip from a room and name it \"Stairs\".";
+
+    const axis = hall.width >= hall.length ? "x" : "y";
+    const size = axis === "x" ? "width" : "length";
+    const width = hall[size] - 6 >= MIN_SIZE.living ? 6 : 4;
+    const message = cutRoom(hall, axis, hall[axis] + hall[size] - width, "Stairs", by);
+    if (!message.startsWith("Done")) return `There is no room for stairs yet: ${message}`;
+
+    const stairs = top.rooms.find(room => room.type === "stairs");
+    moveStairDoor(top, stairs, "bottom");
+
+    const glass = () => top.windows.filter(item => item.roomId === hall.id).reduce((total, item) => total + item.width * item.height, 0);
+    for (let tries = 0; tries < 2 && glass() < hall.width * hall.length / 10; tries++) addItemSomewhere("window", hall, by);
+    return stairs;
+}
+
+const hasTerrace = () => !!house.levels[house.levels.length - 1].terrace;
+
 function addFloor(by) {
-    if (house.levels.length >= FLOOR_NAMES.length) return `Nirman can draw up to ${FLOOR_NAMES.length} floors for now.`;
+    const floors = house.levels.length - (hasTerrace() ? 1 : 0);
+    if (floors >= FLOOR_NAMES.length) return `Nirman can draw up to ${FLOOR_NAMES.length} floors for now.`;
 
-    activeLevel = house.levels.length - 1;
+    const terrace = hasTerrace();
+    activeLevel = house.levels.length - (terrace ? 2 : 1);
 
-    if (!house.rooms.some(room => room.type === "stairs")) {
-        const hall = house.rooms.filter(room => !room.locked && room.type === "living").sort((a, b) => b.width * b.length - a.width * a.length)[0];
-        if (!hall) return "I need a hall to put the stairs in. Cut a 4 ft strip from a room and name it \"Stairs\".";
-
-        const axis = hall.width >= hall.length ? "x" : "y";
-        const size = axis === "x" ? "width" : "length";
-        const message = cutRoom(hall, axis, hall[axis] + hall[size] - 4, "Stairs", by);
-        if (!message.startsWith("Done")) return `There is no room for stairs yet: ${message}`;
-
-        const glass = () => house.windows.filter(item => item.roomId === hall.id).reduce((total, item) => total + item.width * item.height, 0);
-        for (let tries = 0; tries < 2 && glass() < hall.width * hall.length / 10; tries++) addItemSomewhere("window", hall, by);
-    }
+    const stairs = makeStairs(by);
+    if (typeof stairs === "string") return stairs;
 
     rememberForUndo();
+    if (terrace) house.levels.pop();
+
     const lower = house.levels[activeLevel];
     const suffix = `_f${activeLevel + 1}`;
     let bedrooms = countRooms("bedroom");
@@ -572,6 +605,7 @@ function addFloor(by) {
         if (room.type === "living") copy.name = activeLevel === 0 ? "Family lounge" : `Lounge ${activeLevel + 1}`;
         if (room.type === "kitchen" || room.type === "bedroom") Object.assign(copy, { name: `Bedroom ${++bedrooms}`, type: "bedroom", wet: false, locked: false });
         if (room.type === "bathroom") copy.name = `Bathroom ${++bathrooms}`;
+        delete copy.floorColor;
         return copy;
     });
 
@@ -579,19 +613,91 @@ function addFloor(by) {
         .filter(item => item.id !== "mainDoor")
         .map(item => ({ ...item, id: item.id + suffix, roomId: item.roomId + suffix }));
 
-    house.levels.push({
+    const level = {
         name: FLOOR_NAMES[house.levels.length],
         rooms,
         doors: copyItems("doors"),
         windows: copyItems("windows"),
         wallOpenings: copyItems("wallOpenings"),
         areas: []
-    });
+    };
+    moveStairDoor(level, rooms.find(room => room.type === "stairs"), activeLevel % 2 === 0 ? "top" : "bottom");
+    house.levels.push(level);
+
+    if (terrace) house.levels.push(makeTerraceLevel());
+
+    activeLevel = house.levels.length - (terrace ? 2 : 1);
+    selectionID = null;
+    finishChange("Added a floor", [level.name], by);
+    return `Done! I added the ${level.name} with the same outline and stairs in the same place. Change the rooms with Cut, Merge and Rename.`;
+}
+
+function makeTerraceLevel() {
+    const lower = house.levels[house.levels.length - 1];
+    const stairs = lower.rooms.find(room => room.type === "stairs");
+    const left = Math.min(...lower.rooms.map(room => room.x));
+    const front = Math.min(...lower.rooms.map(room => room.y));
+    const right = Math.max(...lower.rooms.map(room => room.x + room.width));
+    const back = Math.max(...lower.rooms.map(room => room.y + room.length));
+    const suffix = `_t`;
+
+    const pieces = [
+        { x: left, y: front, width: stairs.x - left, length: back - front },
+        { x: stairs.x + stairs.width, y: front, width: right - stairs.x - stairs.width, length: back - front },
+        { x: stairs.x, y: front, width: stairs.width, length: stairs.y - front },
+        { x: stairs.x, y: stairs.y + stairs.length, width: stairs.width, length: back - stairs.y - stairs.length }
+    ].filter(piece => piece.width >= 1 && piece.length >= 1)
+        .sort((a, b) => b.width * b.length - a.width * a.length)
+        .map((piece, index) => ({ ...piece, id: `terrace${index + 1}${suffix}`, name: index === 0 ? "Terrace" : `Terrace ${index + 1}`, type: "terrace", wet: false, locked: false }));
+
+    const { wallColor, floorColor, ...stairsShape } = stairs;
+    const stairRoom = { ...stairsShape, id: stairs.id + suffix, name: "Stair room" };
+    const rooms = [stairRoom, ...pieces];
+    const wallOpenings = [];
+
+    for (const piece of pieces) {
+        for (const other of pieces) {
+            if (piece === other) continue;
+            for (const wall of ["right", "top"]) {
+                const touching = Math.abs(getEdge(other, OPPOSITE_WALL[wall]) - getEdge(piece, wall)) < EPSILON;
+                const vertical = wall === "right";
+                const [a, b] = [getSpan(piece, vertical), getSpan(other, vertical)];
+                const start = Math.max(a[0], b[0]);
+                const end = Math.min(a[1], b[1]);
+                if (!touching || end - start < 1) continue;
+
+                const offset = vertical ? piece.y + piece.length - end : start - piece.x;
+                wallOpenings.push({ id: `open_${piece.id}_${other.id}`, roomId: piece.id, wall, offset, width: end - start, height: 10 });
+            }
+        }
+    }
+
+    const doorWall = ["left", "right", "top", "bottom"].find(wall => pieces.some(piece =>
+        Math.abs(getEdge(piece, OPPOSITE_WALL[wall]) - getEdge(stairRoom, wall)) < EPSILON &&
+        spansOverlap(getSpan(piece, wall === "left" || wall === "right"), getSpan(stairRoom, wall === "left" || wall === "right"))));
+    const level = { name: "Terrace", terrace: true, rooms, doors: [], windows: [], wallOpenings, areas: [] };
+
+    if (doorWall) {
+        level.doors.push({ id: `door${suffix}`, roomId: stairRoom.id, wall: doorWall, offset: 0.5, ...NEW_ITEM.door, width: Math.min(3, wallLength(stairRoom, doorWall) - 1) });
+        moveStairDoor(level, stairRoom, (house.levels.length - 1) % 2 === 0 ? "top" : "bottom");
+    }
+
+    return level;
+}
+
+function addTerrace(by) {
+    if (hasTerrace()) return "This house already has a terrace.";
 
     activeLevel = house.levels.length - 1;
+    const stairs = makeStairs(by);
+    if (typeof stairs === "string") return stairs;
+
+    rememberForUndo();
+    house.levels.push(makeTerraceLevel());
+    activeLevel = house.levels.length - 1;
     selectionID = null;
-    finishChange("Added a floor", [house.levels[activeLevel].name], by);
-    return `Done! I added the ${house.levels[activeLevel].name} with the same outline and stairs in the same place. Change the rooms with Cut, Merge and Rename.`;
+    finishChange("Added a terrace", ["Terrace"], by);
+    return "Done! I added an open terrace on the roof with a stair room and parapet walls.";
 }
 
 function removeFloor(by) {
@@ -601,7 +707,7 @@ function removeFloor(by) {
     const removed = house.levels.pop();
     activeLevel = house.levels.length - 1;
     selectionID = null;
-    finishChange("Removed a floor", [removed.name], by);
+    finishChange(removed.terrace ? "Removed the terrace" : "Removed a floor", [removed.name], by);
     return `Done! I removed the ${removed.name}.`;
 }
 
@@ -609,13 +715,16 @@ function showFloorTabs() {
     const tabs = house.levels.map((level, index) =>
         makeButton(level.name, index === activeLevel ? "tool-button active" : "tool-button", () => switchLevel(index)));
 
-    tabs.push(makeButton("＋ Add floor", "tool-button", () => {
-        const message = addFloor();
+    const run = action => () => {
+        const message = action();
         if (!message.startsWith("Done")) showToast(message);
-    }));
+    };
+
+    tabs.push(makeButton("＋ Add floor", "tool-button", run(addFloor)));
+    if (!hasTerrace()) tabs.push(makeButton("＋ Add terrace", "tool-button", run(addTerrace)));
 
     if (activeLevel > 0 && activeLevel === house.levels.length - 1) {
-        tabs.push(makeButton("🗑 Remove floor", "tool-button", () =>
+        tabs.push(makeButton(hasTerrace() ? "🗑 Remove terrace" : "🗑 Remove floor", "tool-button", () =>
             confirm(`Remove the ${house.levels[activeLevel].name}? You can undo this.`) && removeFloor()));
     }
 

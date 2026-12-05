@@ -6,7 +6,7 @@ const NIRMAN_HELP = "I can:\n" +
     "• change rooms: \"split bedroom 1\", \"merge the passage with bedroom 2\", \"delete the passage\", \"rename bedroom 2 to study\"\n" +
     "• add doors and windows: \"add a window to the kitchen\"\n" +
     "• mark small areas: \"add a pooja ghar in the hall\"\n" +
-    "• add floors: \"add a floor\", \"go to the first floor\"\n" +
+    "• add floors: \"add a floor\", \"add a terrace\", \"go to the first floor\"\n" +
     "• check the rules: \"check the rules\"\n" +
     "• tell you what changed: \"what changed?\", or take it back: \"undo\"";
 
@@ -109,6 +109,7 @@ Possible actions:
 {"type": "addArea", "roomId": "<id>", "name": "<area name>"} to mark a small area inside a room, like a pooja ghar or wardrobe
 {"type": "removeArea", "name": "<area name>"}
 {"type": "addFloor"} to add a floor on top (with stairs)
+{"type": "addTerrace"} to add an open roof terrace on top
 {"type": "showFloor", "floor": <0 for ground, 1 for first...>}
 {"type": "undo"} to take back the last change
 {"type": "rules"} to show the rules check
@@ -138,6 +139,7 @@ function runAIPlan(plan) {
         if (action.type === "addArea" && room) return addAreaSomewhere(room, action.name, byNirman());
         if (action.type === "removeArea") return removeNamedArea(action.name);
         if (action.type === "addFloor") return addFloor(byNirman());
+        if (action.type === "addTerrace") return addTerrace(byNirman());
         if (action.type === "showFloor" && house.levels[action.floor]) {
             switchLevel(action.floor);
             return `Now showing the ${house.levels[action.floor].name}.`;
@@ -177,7 +179,12 @@ function answerWithFixedSentences(text) {
 
     const floorWords = { ground: 0, first: 1, second: 2, third: 3 };
     const goTo = words.match(/\b(ground|first|second|third) floor\b/);
+    if (/\b(go to|show|open) (the )?terrace\b/.test(words) && house.levels.at(-1).terrace) {
+        switchLevel(house.levels.length - 1);
+        return "Now showing the Terrace.";
+    }
 
+    if (/\b(add|build|make) (a |an |the )?(roof )?terrace\b/.test(words)) return addTerrace(byNirman());
     if (/\b(add|build|make) (a |another |one more |an? extra )?(floor|storey|story)\b/.test(words)) return addFloor(byNirman());
     if (goTo && /\b(go|show|open|switch|take)\b/.test(words)) {
         const index = floorWords[goTo[1]];

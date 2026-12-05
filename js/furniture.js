@@ -132,6 +132,7 @@ function furnitureFor(room) {
     if (room.type === "store") return /dress|wardrobe|closet/i.test(room.name) ? [[wardrobe(4), wardrobe(3)], [wardrobe(4), wardrobe(3)], [dresser]] : [[shelves], [shelves]];
     if (room.type === "pooja") return [[altar(Math.min(3, shortSide - 1))], [plant]];
     if (room.type === "passage") return [[shoeRack], [plant]];
+    if (room.type === "terrace") return [[plant], [plant], [armchair], [armchair], [plant]];
     return [];
 }
 

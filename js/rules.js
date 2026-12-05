@@ -137,7 +137,7 @@ function vastuResults() {
 }
 
 function builtUpArea() {
-    return house.levels.reduce((total, level) => total + getTotalRoomArea(level), 0);
+    return house.levels.reduce((total, level) => total + getTotalRoomArea({ rooms: level.rooms.filter(room => room.type !== "terrace") }), 0);
 }
 
 function costResult() {
@@ -150,13 +150,13 @@ function getRuleGroups() {
     const plot = house.plot;
     const roomArea = getTotalRoomArea(house.levels[0]);
     const coverageLimit = getCoverageLimit(house);
-    const floors = house.levels.length;
+    const floors = house.levels.filter(level => !level.terrace).length;
 
     return [
         ["Plot", [
             { ok: true, text: `Plot ${plot.width} × ${plot.length} ft = ${formatNumber(plot.width * plot.length)} sq ft, buildable ${formatNumber(getPlayableArea(house))} sq ft inside the setbacks` },
             { ok: roomArea <= coverageLimit + EPSILON, text: `Ground floor ${formatNumber(roomArea)} sq ft of ${formatNumber(coverageLimit)} sq ft allowed (${plot.coveragePercent}% ground coverage)` },
-            ...(floors > 1 ? [{ ok: true, text: `${floors} floors, ${formatNumber(builtUpArea())} sq ft built in total` }] : [])
+            ...(house.levels.length > 1 ? [{ ok: true, text: `${floors} floor${floors > 1 ? "s" : ""}${house.levels.at(-1).terrace ? " and a terrace" : ""}, ${formatNumber(builtUpArea())} sq ft built in total` }] : [])
         ]],
         [`Checking the ${house.levels[activeLevel].name}`, []],
         ["Room sizes (NBC 2016)", sizeResults()],
