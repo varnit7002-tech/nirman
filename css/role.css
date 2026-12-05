@@ -49,3 +49,23 @@
         height: 160px;
     }
 }
+
+.username-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(460px, calc(100% - 32px));
+    margin: 40px auto 0;
+}
+
+.username-form input {
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 17px;
+}
+
+.username-form:not([hidden]) + .choose {
+    min-height: auto;
+    margin-top: 32px;
+}

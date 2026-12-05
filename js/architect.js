@@ -38,8 +38,14 @@ function showProjectList() {
     }
 }
 
-function showCreateForm() {
+function showCreateForm(dreamer) {
     useTemplate("createFormTemplate");
+
+    if (dreamer) {
+        const form = document.getElementById("createForm");
+        form.dreamerName.value = dreamer.name;
+        form.dreamerEmail.value = dreamer.email;
+    }
 
     const designSelect = document.getElementById("designSelect");
     designSelect.add(new Option("✨ Let Nirman design it from the plot size and bedrooms above", "generate"));
@@ -193,7 +199,7 @@ function answerWithFixedSentences(text) {
     nirmanSays("Sorry, I am still learning. I understand: \"create a project\", \"my projects\", or \"open\" with a project name.");
 }
 
-document.getElementById("createProjectButton").addEventListener("click", showCreateForm);
+document.getElementById("createProjectButton").addEventListener("click", () => showCreateForm());
 document.getElementById("nirmanLogo").addEventListener("click", showNirmanChat);
 document.getElementById("logoutButton").addEventListener("click", logOut);
 document.getElementById("switchRoleButton").addEventListener("click", switchRole);
@@ -201,6 +207,10 @@ document.getElementById("switchRoleButton").addEventListener("click", switchRole
 requireUser("architect").then(loggedIn => {
     user = loggedIn;
     document.getElementById("greeting").textContent = `Welcome architect ${user.name} to Nirman`;
+    showMyId(document.getElementById("myId"), user);
+    setupPeopleSearch((person, card) => {
+        if (person.role === "dreamer") card.appendChild(makeButton("Invite to a project", "button", () => showCreateForm(person)));
+    });
     useTemplate("emptyTemplate");
 
     cloud.watchMyProjects(list => {

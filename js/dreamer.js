@@ -256,6 +256,8 @@ requireUser("dreamer").then(loggedIn => {
     setupVoice(document.getElementById("chatForm"), chatInput);
     conversation = user.dreamerChat || { messages: [], plotWidth: null, plotLength: null, bedrooms: null, designIds: [] };
     document.getElementById("greeting").textContent = `Hey ${user.name}, welcome to Nirman`;
+    showMyId(document.getElementById("myId"), user);
+    setupPeopleSearch();
 
     if (conversation.messages.length > 0) {
         document.getElementById("chatSection").hidden = false;

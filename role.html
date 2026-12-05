@@ -10,6 +10,12 @@
 </head>
 <body>
 
+    <form class="username-form" id="usernameForm" hidden>
+        <label for="usernameInput">Pick your username. Others find you with it, and it can't be changed later.</label>
+        <input id="usernameInput" placeholder="e.g. rahul_sharma" autocomplete="off" maxlength="20">
+        <p class="hint" id="usernameMessage">3 to 20 letters, numbers, _ or . Then choose who you are below.</p>
+    </form>
+
     <main class="choose">
         <button class="role-card" data-role="architect">
             <strong>Architect</strong>

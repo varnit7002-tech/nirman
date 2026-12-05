@@ -4,7 +4,7 @@ import {
     GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import {
-    getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, where, arrayUnion
+    getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, where, arrayUnion, runTransaction
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-ai.js";
 
@@ -20,6 +20,7 @@ const app = initializeApp({
 const auth = getAuth(app);
 const db = getFirestore(app);
 const AI_ENABLED = false;
+const FIRST_USER_NUMBER = 10000001;
 const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
     model: "gemini-2.5-flash",
     generationConfig: { responseMimeType: "application/json" }
@@ -37,6 +38,8 @@ async function loadUser(authUser, name) {
         email,
         name: profile.name || name || authUser.displayName || email,
         role: profile.role || null,
+        username: profile.username || null,
+        userNumber: profile.userNumber || null,
         seen: profile.seen || {},
         dreamerChat: profile.dreamerChat || null
     };
@@ -66,6 +69,38 @@ const cloud = {
     saveDoc: (path, fields) => setDoc(doc(db, path), fields, { merge: true }),
     replaceFields: (path, fields) => setDoc(doc(db, path), fields, { mergeFields: Object.keys(fields) }),
     pushToList: (path, field, item) => setDoc(doc(db, path), { [field]: arrayUnion(item) }, { merge: true }),
+
+    async claimUsername(username) {
+        const userNumber = await runTransaction(db, async transaction => {
+            const nameRef = doc(db, "usernames", username);
+            const counterRef = doc(db, "counters", "users");
+            const userRef = doc(db, "users", cloud.user.uid);
+            const [taken, counter, me] = await Promise.all([nameRef, counterRef, userRef].map(ref => transaction.get(ref)));
+
+            if (taken.exists() && taken.data().uid !== cloud.user.uid) throw new Error("taken");
+
+            const number = me.data()?.userNumber || counter.data()?.next || FIRST_USER_NUMBER;
+            if (!me.data()?.userNumber) transaction.set(counterRef, { next: number + 1 }, { merge: true });
+            transaction.set(nameRef, { uid: cloud.user.uid });
+            transaction.set(userRef, { username, userNumber: number }, { merge: true });
+            return number;
+        });
+
+        Object.assign(cloud.user, { username, userNumber });
+    },
+
+    async findUser(username) {
+        const entry = await cloud.getDoc(`usernames/${username}`);
+        const profile = entry && await cloud.getDoc(`users/${entry.uid}`);
+        if (!profile) return null;
+
+        const { name, email, role, userNumber } = profile;
+        return { uid: entry.uid, name, email, role, username, userNumber };
+    },
+
+    async countUsers() {
+        return ((await cloud.getDoc("counters/users"))?.next || FIRST_USER_NUMBER) - FIRST_USER_NUMBER;
+    },
 
     saveUser(fields) {
         Object.assign(cloud.user, fields);
