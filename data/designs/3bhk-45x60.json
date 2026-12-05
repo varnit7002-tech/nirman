@@ -241,18 +241,7 @@
             "height": 10
           }
         ],
-        "areas": [],
-        "fixtures": [
-          {
-            "id": "shaft1",
-            "type": "shaft",
-            "x": 24,
-            "y": 41.5,
-            "width": 2,
-            "length": 2,
-            "locked": true
-          }
-        ]
+        "areas": []
       }
     ]
   }

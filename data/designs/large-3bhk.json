@@ -125,26 +125,6 @@
         "locked": false
       }
     ],
-    "fixtures": [
-      {
-        "id": "shaft1",
-        "type": "shaft",
-        "x": 8,
-        "y": 23,
-        "width": 2,
-        "length": 2,
-        "locked": true
-      },
-      {
-        "id": "shaft2",
-        "type": "shaft",
-        "x": 19.5,
-        "y": 27,
-        "width": 2,
-        "length": 2,
-        "locked": true
-      }
-    ],
     "doors": [
       {
         "id": "mainDoor",

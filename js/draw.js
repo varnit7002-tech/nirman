@@ -192,10 +192,7 @@ function isValidLayout(changes) {
         room.length >= getMinSize(room) - EPSILON
     );
 
-    const clashes = rooms.some((room, i) =>
-        rooms.slice(i + 1).some(other => overlaps(room, other)) ||
-        (house.fixtures || []).some(fixture => overlaps(room, fixture))
-    );
+    const clashes = rooms.some((room, i) => rooms.slice(i + 1).some(other => overlaps(room, other)));
 
     return insidePlot && !clashes;
 }

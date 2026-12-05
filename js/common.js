@@ -1,12 +1,15 @@
 const cloudReady = new Promise(resolve => window.addEventListener("nirman:cloud-ready", resolve, { once: true }));
 
-const LEVEL_FIELDS = ["rooms", "doors", "windows", "wallOpenings", "areas", "fixtures"];
+const LEVEL_FIELDS = ["rooms", "doors", "windows", "wallOpenings", "areas"];
 let activeLevel = 0;
 
 function prepareHouse(house) {
     if (!house.levels) {
         house.levels = [{ name: "Ground floor", ...Object.fromEntries(LEVEL_FIELDS.map(field => [field, house[field] || []])) }];
     }
+
+    delete house.fixtures;
+    house.levels.forEach(level => delete level.fixtures);
 
     for (const field of LEVEL_FIELDS) {
         delete house[field];

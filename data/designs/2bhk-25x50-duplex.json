@@ -140,17 +140,6 @@
             "width": 4
           }
         ],
-        "fixtures": [
-          {
-            "locked": true,
-            "type": "shaft",
-            "y": 36,
-            "id": "shaft1",
-            "length": 2,
-            "width": 2,
-            "x": 16
-          }
-        ],
         "doors": [
           {
             "roomId": "hall",
@@ -404,18 +393,7 @@
             "width": 3.5
           }
         ],
-        "areas": [],
-        "fixtures": [
-          {
-            "locked": true,
-            "type": "shaft",
-            "y": 36,
-            "id": "shaft1_f1",
-            "length": 2,
-            "width": 2,
-            "x": 16
-          }
-        ]
+        "areas": []
       }
     ],
     "plot": {

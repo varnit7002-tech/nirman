@@ -11,7 +11,8 @@ const INNER_WALL = 0.375;
 const DOOR_HEIGHT = 7;
 const EYE_HEIGHT = 5.25;
 const PLAYER_RADIUS = 0.3;
-const WALK_SPEED = 3.5;
+const WALK_SPEED = 10;
+const RUN_SPEED = 18;
 const EPSILON = 0.001;
 const ROOM_COLORS = {
     living: "#e6c9a8", bedroom: "#b5d8f0", passage: "#d5d5d5", kitchen: "#b8dfb8", bathroom: "#a8dce8",
@@ -153,6 +154,7 @@ const glassMaterial = new THREE.MeshPhysicalMaterial({ color: "#83c9e8", transpa
 
 const moving = { forward: false, backward: false, left: false, right: false };
 let walking = false;
+let running = false;
 let collisionMeshes = [];
 let cameraReady = false;
 let pointerDown = null;
@@ -260,6 +262,9 @@ window.addEventListener("keydown", event => {
     moving[KEYS[event.code]] = true;
 });
 
+window.addEventListener("keydown", event => running = event.shiftKey);
+window.addEventListener("keyup", event => running = event.shiftKey);
+
 window.addEventListener("keyup", event => {
     if (KEYS[event.code]) moving[KEYS[event.code]] = false;
 });
@@ -300,7 +305,7 @@ function walk(delta) {
     if (moving.left) step.sub(right);
     if (step.lengthSq() === 0) return;
 
-    step.normalize().multiplyScalar(WALK_SPEED * delta);
+    step.normalize().multiplyScalar((running ? RUN_SPEED : WALK_SPEED) * delta);
 
     if (canMoveTo(camera.position.x + step.x, camera.position.z)) camera.position.x += step.x;
     if (canMoveTo(camera.position.x, camera.position.z + step.z)) camera.position.z += step.z;
@@ -595,11 +600,6 @@ function buildLevel(level, index, isTop, hasLevelAbove, selectedRoomId) {
         }
     }
 
-    for (const fixture of level.fixtures || []) {
-        collisionMeshes.push(addBox(fixture.width, WALL_HEIGHT, fixture.length, material("#8a8a8a"),
-            fixture.x + fixture.width / 2, WALL_HEIGHT / 2, fixture.y + fixture.length / 2));
-    }
-
     for (const wall of getWalls(level.rooms)) {
         addWall(wall, level);
     }
@@ -620,7 +620,6 @@ function scaleLevel(level) {
         name: level.name,
         rooms: (level.rooms || []).map(scaleBlock),
         areas: (level.areas || []).map(scaleBlock),
-        fixtures: (level.fixtures || []).map(scaleBlock),
         doors: (level.doors || []).map(scaleOnWall),
         windows: (level.windows || []).map(scaleOnWall),
         wallOpenings: (level.wallOpenings || []).map(item => ({ ...item, offset: item.offset * ROOM_SCALE, width: item.width * ROOM_SCALE }))

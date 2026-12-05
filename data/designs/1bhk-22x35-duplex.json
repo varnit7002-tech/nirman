@@ -54,17 +54,6 @@
             "color": "#2878D0"
           }
         ],
-        "fixtures": [
-          {
-            "type": "shaft",
-            "y": 26,
-            "locked": true,
-            "width": 2,
-            "id": "shaft1",
-            "x": 13,
-            "length": 2
-          }
-        ],
         "rooms": [
           {
             "type": "living",
@@ -304,18 +293,7 @@
           }
         ],
         "wallOpenings": [],
-        "areas": [],
-        "fixtures": [
-          {
-            "type": "shaft",
-            "y": 26,
-            "locked": true,
-            "width": 2,
-            "id": "shaft1_f1",
-            "x": 13,
-            "length": 2
-          }
-        ]
+        "areas": []
       }
     ],
     "plot": {

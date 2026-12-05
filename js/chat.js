@@ -114,9 +114,9 @@ Possible actions:
 {"type": "rules"} to show the rules check
 {"type": "history"} to show the recent changes
 Use only ids from the lists above, and "actions": [] when no change is asked for.
-The app checks every change against the setbacks, minimum room sizes, locked rooms and the plumbing shaft, and shows the exact result after your reply.
+The app checks every change against the setbacks, minimum room sizes and locked rooms, and shows the exact result after your reply.
 So keep "reply" to one or two short, warm sentences and never invent sizes.
-You cannot add floors or move the plumbing shaft: if asked, say so kindly and suggest talking to the architect.`;
+If something cannot be done, say so kindly and suggest talking to the architect.`;
 }
 
 function runAIPlan(plan) {
@@ -290,7 +290,7 @@ function resizeRoom(room, amount, walls) {
 
     if (!best || Math.abs(best.movement) < EPSILON) {
         return `I can't make ${room.name} ${amount > 0 ? "bigger" : "smaller"}: it would break the setbacks, ` +
-            "a minimum room size, a locked room, or the plumbing shaft.";
+            "a minimum room size or a locked room.";
     }
 
     rememberForUndo();

@@ -564,8 +564,7 @@ function addFloor(by) {
         doors: copyItems("doors"),
         windows: copyItems("windows"),
         wallOpenings: copyItems("wallOpenings"),
-        areas: [],
-        fixtures: (lower.fixtures || []).map(fixture => ({ ...fixture, id: fixture.id + suffix }))
+        areas: []
     });
 
     activeLevel = house.levels.length - 1;

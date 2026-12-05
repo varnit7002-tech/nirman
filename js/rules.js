@@ -15,14 +15,6 @@ const ft = m => Math.round(m * FT_PER_M * 10) / 10;
 const area = room => room.width * room.length;
 const rupeesInLakh = value => `₹${(value / 100000).toFixed(1)} lakh`;
 
-function roomsTouch(a, b) {
-    const touchX = Math.abs(a.x + a.width - b.x) < EPSILON || Math.abs(b.x + b.width - a.x) < EPSILON;
-    const touchY = Math.abs(a.y + a.length - b.y) < EPSILON || Math.abs(b.y + b.length - a.y) < EPSILON;
-
-    return (touchX && spansOverlap(getSpan(a, true), getSpan(b, true))) ||
-        (touchY && spansOverlap(getSpan(a, false), getSpan(b, false)));
-}
-
 function checkSize(room, rule, label) {
     const problems = [];
     if (area(room) < sqFt(rule.area)) problems.push(`${formatNumber(area(room))} sq ft (needs ${sqFt(rule.area)})`);
@@ -108,15 +100,6 @@ function accessResults() {
         : [{ ok: true, text: `Every room can be reached from the ${activeLevel > 0 ? "stairs" : "main door"}` }];
 }
 
-function plumbingResults() {
-    const shafts = (house.fixtures || []).filter(fixture => fixture.type === "shaft");
-
-    return house.rooms.filter(room => room.wet && shafts.length > 0).map(room => {
-        const ok = shafts.some(shaft => roomsTouch(room, shaft));
-        return { ok, text: ok ? `${room.name} touches the plumbing shaft` : `${room.name} no longer touches the plumbing shaft (pipes would need a long run)` };
-    });
-}
-
 function directionOf(x, y) {
     const facing = FACING_ANGLE[house.plot.facing || "North"];
     const dx = x - house.plot.width / 2;
@@ -179,7 +162,6 @@ function getRuleGroups() {
         ["Room sizes (NBC 2016)", sizeResults()],
         ["Light and air", lightResults()],
         ["Getting around", accessResults()],
-        ["Plumbing", plumbingResults()],
         ["Vastu tips (optional)", vastuResults()],
         ["Cost", [costResult()]]
     ].filter(([group, results]) => results.length > 0 || group.startsWith("Checking"));
