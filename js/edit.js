@@ -5,6 +5,7 @@ const NEW_ITEM = {
 };
 const TOOL_HINTS = {
     select: "Drag a wall or a corner to resize. Drag a door or window to move it. Hold X and drag a box to make a new room.",
+    room: "Drag a box on the empty green part of the plan to add a room.",
     cut: "Drag a box over the part of the room that should become a new room.",
     area: "Drag a box inside a room to mark an area, like a pooja ghar or a wardrobe.",
     door: "Click on the wall of a room where the new door should go.",
@@ -17,6 +18,7 @@ const TYPE_WORDS = [
 ];
 
 const FLOOR_NAMES = ["Ground floor", "First floor", "Second floor", "Third floor"];
+const STICK_DISTANCE = 1;
 
 let tool = "select";
 let holdingX = false;
@@ -293,6 +295,94 @@ function mergeRooms(room, other, by) {
     return `Done! ${other.name} is now part of ${room.name} (${describeSize(room.width, room.length)} ft).`;
 }
 
+function touchingWalls(room) {
+    const near = (a, b) => Math.abs(a - b) < EPSILON;
+
+    return house.rooms.filter(other => other !== room).flatMap(other => {
+        const alongX = [Math.max(room.x, other.x), Math.min(room.x + room.width, other.x + other.width)];
+        const alongY = [Math.max(room.y, other.y), Math.min(room.y + room.length, other.y + other.length)];
+        return [
+            near(other.x + other.width, room.x) && ["left", alongY],
+            near(other.x, room.x + room.width) && ["right", alongY],
+            near(other.y + other.length, room.y) && ["bottom", alongX],
+            near(other.y, room.y + room.length) && ["top", alongX]
+        ].filter(Boolean).map(([wall, [from, to]]) => ({ other, wall, from, to }));
+    }).filter(touch => touch.to - touch.from >= NEW_ITEM.door.width - EPSILON);
+}
+
+function doorInto(room) {
+    const touch = touchingWalls(room).sort((a, b) => !!a.other.wet - !!b.other.wet || (b.to - b.from) - (a.to - a.from))[0];
+    if (!touch) return null;
+
+    const start = touch.from + (touch.to - touch.from - NEW_ITEM.door.width) / 2;
+    const offset = touch.wall === "top" || touch.wall === "bottom" ? start - room.x : room.y + room.length - start - NEW_ITEM.door.width;
+    return { door: { id: `door${Date.now()}`, roomId: room.id, wall: touch.wall, offset: snap(offset), ...NEW_ITEM.door }, into: touch.other };
+}
+
+function stickToWalls(room) {
+    const box = getBuildableBox();
+    const beside = (item, start, size) => item === box || Math.min(item[start] + item[size], room[start] + room[size] + STICK_DISTANCE) - Math.max(item[start], room[start] - STICK_DISTANCE) > EPSILON;
+    const lines = (start, size) => [box, ...house.rooms]
+        .filter(item => start === "x" ? beside(item, "y", "length") : beside(item, "x", "width"))
+        .flatMap(item => [item[start], item[start] + item[size]]);
+    const closest = (value, start, size) => lines(start, size)
+        .filter(line => Math.abs(line - value) <= STICK_DISTANCE + EPSILON)
+        .sort((a, b) => Math.abs(a - value) - Math.abs(b - value))[0] ?? value;
+
+    const left = closest(room.x, "x", "width");
+    const right = closest(room.x + room.width, "x", "width");
+    const front = closest(room.y, "y", "length");
+    const back = closest(room.y + room.length, "y", "length");
+    const stuck = { ...room, x: left, width: right - left, y: front, length: back - front };
+
+    return house.rooms.some(other => overlaps(other, stuck)) ? room : stuck;
+}
+
+function addRoom(rect, name, by) {
+    const newName = titleCase(name || "New room");
+    const type = typeFromName(newName);
+    const room = stickToWalls({ id: `room${Date.now()}`, name: newName, type, wet: ["kitchen", "bathroom"].includes(type), locked: false, x: snap(rect.x), y: snap(rect.y), width: snap(rect.width), length: snap(rect.length) });
+    const clash = house.rooms.find(other => overlaps(other, room));
+
+    if (clash) return `That space is taken by ${clash.name}. Drag on the empty green part of the plan.`;
+    if (!fitsOnPlot(room)) return `${newName} must be inside the green area and at least ${getMinSize(room)} × ${getMinSize(room)} ft.`;
+
+    rememberForUndo();
+    house.rooms.push(room);
+    const entry = doorInto(room);
+    if (entry) house.doors = [...(house.doors || []), entry.door];
+
+    selectionID = room.id;
+    finishChange("Added a room", [`${newName} (${describeSize(room.width, room.length)} ft)`], by);
+    return entry
+        ? `Done! I added ${newName} (${describeSize(room.width, room.length)} ft) with a door into ${entry.into.name}.`
+        : `Done! I added ${newName} (${describeSize(room.width, room.length)} ft). It doesn't touch another room, so add a door with ＋ Door.`;
+}
+
+function findRoomSpot(width, length, near) {
+    const box = getBuildableBox();
+    let best = null;
+
+    for (let x = box.x; x + width <= box.x + box.width + EPSILON; x += SNAP) {
+        for (let y = box.y; y + length <= box.y + box.length + EPSILON; y += SNAP) {
+            const spot = { x, y, width, length };
+            if (house.rooms.some(room => overlaps(room, spot))) continue;
+
+            const touches = touchingWalls(spot);
+            const score = touches.some(touch => !near || touch.other === near) ? 0 : touches.length ? 1 : 2;
+            if (!best || score < best.score) best = { spot, score };
+        }
+    }
+
+    return best?.spot;
+}
+
+function addRoomSomewhere(name, [width, length] = [10, 10], near, by) {
+    const spot = findRoomSpot(width, length, near) || findRoomSpot(length, width, near);
+    if (!spot) return `There is no free space for a ${describeSize(width, length)} ft room on this floor. Make a room smaller first, or use ✂ Cut to split one.`;
+    return addRoom(spot, name, by);
+}
+
 function deleteRoom(room, by) {
     if (room.locked) return lockedMessage(room);
 
@@ -375,6 +465,7 @@ function useToolOnRoom(event, room) {
     const using = currentTool();
 
     if (using === "remove") return showToast("Click on a door, window or marked area to remove it.");
+    if (using === "room") return showToast(`${room.name} is already there. Drag on the empty green part, or make a room smaller first.`);
 
     if (using === "cut" || using === "area") {
         if (room.locked && using === "cut") return showToast(lockedMessage(room));
@@ -394,6 +485,15 @@ function useToolOnRoom(event, room) {
     setTool("select");
 }
 
+function startNewRoomDrag(event) {
+    if (currentTool() !== "room") return;
+
+    const point = getSVGPoint(event);
+    event.preventDefault();
+    toolDrag = { tool: "room", room: getBuildableBox(), startX: point.x, startY: point.y, preview: null };
+    svg.setPointerCapture(event.pointerId);
+}
+
 function getToolShape(point) {
     const { room, startX, startY } = toolDrag;
     const top = svgTop(room);
@@ -407,7 +507,9 @@ function getToolShape(point) {
 
 function updateToolDrag(event) {
     const shape = getToolShape(getSVGPoint(event));
-    const color = toolDrag.tool === "area" ? ["rgba(168, 85, 247, 0.2)", "#a855f7"] : ["rgba(220, 38, 38, 0.15)", "#dc2626"];
+    const free = !house.rooms.some(room => overlaps(room, { x: shape.x, y: house.plot.length - shape.y - shape.height, width: shape.width, length: shape.height }));
+    const color = toolDrag.tool === "area" ? ["rgba(168, 85, 247, 0.2)", "#a855f7"]
+        : toolDrag.tool === "room" && free ? ["rgba(22, 163, 74, 0.2)", "#16a34a"] : ["rgba(220, 38, 38, 0.15)", "#dc2626"];
     toolDrag.preview?.remove();
     toolDrag.preview = svgElement("rect", { ...shape, fill: color[0], stroke: color[1], "stroke-width": 0.12, "stroke-dasharray": "0.3 0.2" });
     toolDrag.preview.style.pointerEvents = "none";
@@ -424,16 +526,16 @@ function finishToolDrag(event) {
     preview?.remove();
 
     if (Math.hypot(point.x - startX, point.y - startY) < 1 || shape.width < 1 || shape.height < 1) {
-        showToast(using === "cut" ? "Drag a box over the part that should become a new room." : "Drag a box inside the room to mark an area.");
+        showToast(TOOL_HINTS[using]);
         return true;
     }
 
-    const name = using === "cut"
-        ? prompt("Name the new room (for example: Study, Store, Pooja room, Bedroom 3):", "New room")
-        : prompt("Name this area (for example: Pooja ghar, Wardrobe, Study corner):", "Pooja ghar");
+    const name = using === "area"
+        ? prompt("Name this area (for example: Pooja ghar, Wardrobe, Study corner):", "Pooja ghar")
+        : prompt("Name the new room (for example: Study, Store, Pooja room, Bedroom 3):", "New room");
     if (name === null) return true;
 
-    const message = using === "cut" ? cutRegion(room, region, name) : addArea(room, region, name);
+    const message = using === "cut" ? cutRegion(room, region, name) : using === "room" ? addRoom(region, name) : addArea(room, region, name);
 
     if (!message.startsWith("Done")) showToast(message);
     else setTool("select");

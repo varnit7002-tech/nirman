@@ -179,22 +179,25 @@ function getCandidateLayout(movement, part = dragging) {
     return changes;
 }
 
-function isValidLayout(changes) {
+function getBuildableBox() {
     const { width, length, setbacks } = house.plot;
-    const rooms = house.rooms.map(room => ({ ...room, ...changes.get(room.id) }));
+    return { x: setbacks.left, y: setbacks.front, width: width - setbacks.left - setbacks.right, length: length - setbacks.front - setbacks.rear };
+}
 
-    const insidePlot = rooms.every(room =>
-        room.x >= setbacks.left - EPSILON &&
-        room.y >= setbacks.front - EPSILON &&
-        room.x + room.width <= width - setbacks.right + EPSILON &&
-        room.y + room.length <= length - setbacks.rear + EPSILON &&
+function fitsOnPlot(room) {
+    const box = getBuildableBox();
+    return room.x >= box.x - EPSILON &&
+        room.y >= box.y - EPSILON &&
+        room.x + room.width <= box.x + box.width + EPSILON &&
+        room.y + room.length <= box.y + box.length + EPSILON &&
         room.width >= getMinSize(room) - EPSILON &&
-        room.length >= getMinSize(room) - EPSILON
-    );
+        room.length >= getMinSize(room) - EPSILON;
+}
 
+function isValidLayout(changes) {
+    const rooms = house.rooms.map(room => ({ ...room, ...changes.get(room.id) }));
     const clashes = rooms.some((room, i) => rooms.slice(i + 1).some(other => overlaps(room, other)));
-
-    return insidePlot && !clashes;
+    return rooms.every(fitsOnPlot) && !clashes;
 }
 
 function findValidMovement(requested, part = dragging) {
@@ -416,6 +419,7 @@ function render() {
     );
     buildable.setAttribute("stroke", "#2e7d32");
     buildable.setAttribute("stroke-dasharray", "0.4 0.3");
+    buildable.addEventListener("pointerdown", startNewRoomDrag);
 
     drawText(width / 2, length - 0.6, `ROAD SIDE (front setback ${setbacks.front} ft)`, 0.6);
 

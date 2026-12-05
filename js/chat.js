@@ -3,6 +3,7 @@ const chatInput = document.getElementById("chatInput");
 const NIRMAN_HELP = "I can:\n" +
     "• make a room bigger or smaller: \"make bedroom 1 bigger\", \"make the kitchen 2 ft wider\"\n" +
     "• open or close a door: \"close the main door\"\n" +
+    "• add a room: \"add a study 10 by 12\", \"add a room next to the kitchen\"\n" +
     "• change rooms: \"split bedroom 1\", \"merge the passage with bedroom 2\", \"delete the passage\", \"rename bedroom 2 to study\"\n" +
     "• add doors and windows: \"add a window to the kitchen\"\n" +
     "• mark small areas: \"add a pooja ghar in the hall\"\n" +
@@ -106,6 +107,7 @@ Possible actions:
 {"type": "delete", "roomId": "<id>"}
 {"type": "rename", "roomId": "<id>", "name": "<new name>"}
 {"type": "addDoor", "roomId": "<id>"} or {"type": "addWindow", "roomId": "<id>"}
+{"type": "addRoom", "name": "<room name>", "width": <feet>, "length": <feet>, "nearRoomId": "<id, optional>"} to add a new room in empty space
 {"type": "addArea", "roomId": "<id>", "name": "<area name>"} to mark a small area inside a room, like a pooja ghar or wardrobe
 {"type": "removeArea", "name": "<area name>"}
 {"type": "addFloor"} to add a floor on top (with stairs)
@@ -136,6 +138,7 @@ function runAIPlan(plan) {
         if (action.type === "rename" && room) return renameRoom(room, action.name, byNirman());
         if (action.type === "addDoor" && room) return addItemSomewhere("door", room, byNirman());
         if (action.type === "addWindow" && room) return addItemSomewhere("window", room, byNirman());
+        if (action.type === "addRoom") return addRoomSomewhere(action.name, [Number(action.width) || 10, Number(action.length) || 10], house.rooms.find(item => item.id === action.nearRoomId), byNirman());
         if (action.type === "addArea" && room) return addAreaSomewhere(room, action.name, byNirman());
         if (action.type === "removeArea") return removeNamedArea(action.name);
         if (action.type === "addFloor") return addFloor(byNirman());
@@ -209,6 +212,13 @@ function answerWithFixedSentences(text) {
 
     const namedArea = (house.areas || []).find(area => words.includes(area.name.toLowerCase()));
     if (/\b(delete|remove)\b/.test(words) && namedArea) return removeArea(namedArea, byNirman());
+
+    const newRoom = words.match(/\b(?:add|build|make|create) (?:a |an |one )?(?:new |more |another |extra )?((?:guest |store |pooja |puja |study )?room|bedroom|study|store|bathroom|toilet|kitchen|office)\b(?:.*?(\d+(?:\.\d+)?)\s*(?:x|×|by)\s*(\d+(?:\.\d+)?))?/);
+    if (newRoom && !/\b(in|inside) (the )?\w/.test(words) && !/(bigger|larger|wider|longer|smaller|narrower|shorter)/.test(words)) {
+        const size = newRoom[2] ? [Number(newRoom[2]), Number(newRoom[3])] : undefined;
+        const name = newRoom[1] === "room" ? "New room" : newRoom[1];
+        return addRoomSomewhere(name, size, room, byNirman());
+    }
 
     const newArea = !added && !/(bigger|larger|wider|longer|smaller|narrower|shorter)/.test(words) && text.match(/(?:add|make|mark|create) (?:a |an )?(.+?) (?:in|inside|to) (?:the )?(.+)/i);
     if (newArea) {
