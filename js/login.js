@@ -7,7 +7,9 @@ const ERRORS = {
     "auth/email-already-in-use": "This email already has an account. Click \"Log in\".",
     "auth/weak-password": "The password needs at least 6 characters.",
     "auth/operation-not-allowed": "Email login is not switched on in Firebase yet.",
-    "auth/popup-closed-by-user": "The Google window was closed before logging in."
+    "auth/popup-closed-by-user": "The Google window was closed before logging in.",
+    "auth/invalid-email": "This email doesn't look right. Check it and try again.",
+    "auth/too-many-requests": "Too many tries. Wait a few minutes and try again."
 };
 
 const goHome = user => location.href = user.role && user.username ? homePageFor(user) : "role.html";
@@ -32,6 +34,25 @@ cloudReady.then(() => {
 });
 
 document.getElementById("googleButton").addEventListener("click", () => tryLogin(() => cloud.signInWithGoogle()));
+
+document.getElementById("forgotButton").addEventListener("click", async () => {
+    const emailInput = document.getElementById("emailInput");
+    const email = emailInput.value.trim();
+    if (!email || !emailInput.checkValidity()) {
+        emailInput.focus();
+        return loginMessage.textContent = "Type your email above, then click \"Forgot password?\" again.";
+    }
+
+    loginMessage.textContent = "Sending...";
+    await cloudReady;
+
+    try {
+        await cloud.sendPasswordReset(email);
+        loginMessage.textContent = `If ${email} has an account, a link to choose a new password is on its way. Check your inbox and spam folder.`;
+    } catch (error) {
+        loginMessage.textContent = ERRORS[error.code] || error.message;
+    }
+});
 
 document.getElementById("loginForm").addEventListener("submit", event => {
     event.preventDefault();

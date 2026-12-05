@@ -24,6 +24,13 @@
     text-align: left;
 }
 
+.forgot-password {
+    display: block;
+    margin: -8px 0 14px auto;
+    color: var(--blue);
+    font-size: 14px;
+}
+
 .login-buttons {
     display: flex;
     gap: 12px;
