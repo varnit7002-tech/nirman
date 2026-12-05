@@ -37,29 +37,32 @@ function drawEveryFloor() {
     return floors;
 }
 
-async function svgToPng(svgText) {
+async function imageWithConceptNote(source, type) {
     const picture = new Image();
-    picture.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`;
+    picture.src = source;
     await picture.decode();
 
     const canvas = document.createElement("canvas");
     canvas.width = picture.width;
-    canvas.height = picture.height;
+    canvas.height = picture.height + 32;
     const paint = canvas.getContext("2d");
     paint.fillStyle = "white";
     paint.fillRect(0, 0, canvas.width, canvas.height);
     paint.drawImage(picture, 0, 0);
-    return canvas.toDataURL("image/png");
+    paint.fillStyle = "#4b5563";
+    paint.font = "14px Arial, sans-serif";
+    paint.fillText("Concept only · not for construction", 10, canvas.height - 11);
+    return canvas.toDataURL(type, 0.9);
 }
 
 async function exportPlanImages() {
     for (const floor of drawEveryFloor()) {
-        downloadFile(fileName(`${floor.name.toLowerCase().replace(/ /g, "-")}-plan.png`), await svgToPng(floor.svg));
+        downloadFile(fileName(`${floor.name.toLowerCase().replace(/ /g, "-")}-plan.png`), await imageWithConceptNote(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(floor.svg)}`, "image/png"));
     }
 }
 
-function export3DImage() {
-    downloadFile(fileName("3d-view.jpg"), window.capture3D());
+async function export3DImage() {
+    downloadFile(fileName("3d-view.jpg"), await imageWithConceptNote(window.capture3D(), "image/jpeg"));
 }
 
 function exportReport() {

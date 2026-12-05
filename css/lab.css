@@ -323,6 +323,10 @@ body {
     position: relative;
 }
 
+#rulesButton {
+    white-space: normal;
+}
+
 #rulesButton.has-problems {
     border-color: #f59e0b;
     background: #fef3c7;

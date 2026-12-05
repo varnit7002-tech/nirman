@@ -163,7 +163,8 @@ function getRuleGroups() {
         ["Light and air", lightResults()],
         ["Getting around", accessResults()],
         ["Vastu tips (optional)", vastuResults()],
-        ["Cost", [costResult()]]
+        ["Cost", [costResult()]],
+        ["Not checked by Nirman", [{ ok: true, skipped: true, text: "Structure, plumbing, wiring, fire safety, FSI and your city's bylaws: ask your architect and engineer" }]]
     ].filter(([group, results]) => results.length > 0 || group.startsWith("Checking"));
 }
 
@@ -171,13 +172,13 @@ function getRulesResults() {
     return getRuleGroups().flatMap(([, results]) => results);
 }
 
-const ruleIcon = result => result.info ? "💰" : result.tip ? (result.good ? "🌟" : "💡") : result.ok ? "✅" : "⚠️";
+const ruleIcon = result => result.skipped ? "➖" : result.info ? "💰" : result.tip ? (result.good ? "🌟" : "💡") : result.ok ? "✅" : "⚠️";
 
 function updateRulesBadge() {
     const problems = getRulesResults().filter(result => !result.ok).length;
     const button = document.getElementById("rulesButton");
 
-    button.textContent = problems ? `⚠️ Rules: ${problems} to check` : "✅ Rules: all OK";
+    button.textContent = problems ? `⚠️ Planning checks: ${problems} to look at` : "✅ Planning checks";
     button.classList.toggle("has-problems", problems > 0);
     document.getElementById("costLabel").textContent = costResult().text.split(" (")[0];
 

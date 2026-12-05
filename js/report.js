@@ -15,7 +15,7 @@ function page() {
 
 function coverPage() {
     const cover = page();
-    add(cover, "p", "NIRMAN · House report", "brand");
+    add(cover, "p", "NIRMAN · House report · Concept only", "brand");
     add(cover, "h1", data.title);
     add(cover, "p", `${data.by} · ${data.date}`, "muted");
 
@@ -58,7 +58,7 @@ function floorPage(floor) {
 
 function rulesPage() {
     const sheet = page();
-    add(sheet, "h2", "Rules check");
+    add(sheet, "h2", "Planning checks");
 
     for (const { group, results } of data.rules) {
         add(sheet, "h3", group);
@@ -77,5 +77,7 @@ if (!data) {
     coverPage();
     data.floors.forEach(floorPage);
     rulesPage();
+    report.querySelectorAll(".page").forEach(sheet =>
+        add(sheet, "p", "Concept design made with Nirman. Not a construction drawing or a building approval.", "page-note"));
     Promise.all([...document.images].map(picture => picture.decode().catch(() => {}))).then(() => window.print());
 }
