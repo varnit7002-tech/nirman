@@ -72,22 +72,55 @@ main {
     margin: 0 24px;
 }
 
-.exploring #designsSection {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
+.exploring {
+    height: auto;
+    min-height: 100vh;
+}
+
+.exploring main {
+    overflow: visible;
+    padding-bottom: 0;
+}
+
+.exploring .page-top {
+    align-items: center;
+    padding: 10px 32px;
+}
+
+.exploring .page-top h1 {
+    font-size: 19px;
+}
+
+.exploring .top-right {
+    align-items: center;
+}
+
+.exploring .top-actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+}
+
+.exploring #smallLogo {
+    width: 44px;
+    height: 44px;
+    font-size: 28px;
+}
+
+.exploring main h2 {
+    font-size: 15px;
+}
+
+.exploring main h2 + .hint {
+    display: none;
+}
+
+.exploring main section {
     margin-bottom: 12px;
 }
 
 .exploring #designGrid {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    grid-auto-rows: max-content;
-    align-content: start;
-    padding-right: 4px;
 }
 
 #designGrid .design-card p:last-of-type {
@@ -98,14 +131,37 @@ main {
 }
 
 .exploring #projectGrid {
-    max-height: 22vh;
-    overflow-y: auto;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+}
+
+.exploring .project-card {
+    flex: none;
+    padding: 8px 12px;
+}
+
+.exploring .project-card > div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    white-space: nowrap;
+}
+
+.exploring .project-card h3,
+.exploring .project-card p {
+    margin: 0;
 }
 
 .exploring .chat-section {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
     flex: none;
-    height: 26vh;
-    min-height: 170px;
+    height: 118px;
+    min-height: 0;
+    background: white;
+    box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.08);
 }
 
 @media (min-width: 1600px) {
@@ -145,6 +201,19 @@ main {
 
     .exploring #designGrid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .exploring .page-top {
+        padding: 8px 16px;
+    }
+
+    .exploring .top-actions {
+        gap: 12px;
+    }
+
+    .exploring .project-card > div {
+        flex-wrap: wrap;
+        white-space: normal;
     }
 
     .dropdown {

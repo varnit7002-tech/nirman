@@ -179,6 +179,7 @@ function showDesignCards() {
 
     document.body.classList.add("exploring");
     document.getElementById("designsSection").hidden = false;
+    messageList.scrollTop = messageList.scrollHeight;
 
     const grid = document.getElementById("designGrid");
     grid.replaceChildren(...conversation.designIds.map(id =>
