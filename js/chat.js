@@ -339,7 +339,11 @@ function showNoPlan() {
     noPlanText.textContent = "Pick a starting plan for this project:";
 
     const custom = makeCustomDesign(Number(project.plotWidth), Number(project.plotLength), Number(project.bedrooms));
-    const choices = generateHouse(custom.plotWidth, custom.plotLength, custom.bedrooms) ? [custom, ...DESIGNS] : DESIGNS;
+    const fitting = DESIGNS.filter(design => design.plotWidth <= custom.plotWidth && design.plotLength <= custom.plotLength)
+        .sort((a, b) => Math.abs(a.bedrooms - custom.bedrooms) - Math.abs(b.bedrooms - custom.bedrooms) || b.carpet - a.carpet)
+        .slice(0, 6);
+    const ready = fitting.length ? fitting : DESIGNS.slice(0, 3);
+    const choices = generateHouse(custom.plotWidth, custom.plotLength, custom.bedrooms) ? [custom, ...ready] : ready;
 
     for (const design of choices) {
         document.getElementById("planChoices").appendChild(makeDesignCard(design, "Use this plan", async () => {

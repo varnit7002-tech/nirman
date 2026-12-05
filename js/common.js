@@ -1,9 +1,3 @@
-const DESIGNS = [
-    { id: "family-2bhk", name: "Family home", file: "data/designs/family-2bhk.json", plotWidth: 30, plotLength: 40, bedrooms: 2, about: "Master bedroom 12 × 12 ft with its own bathroom, bedroom 2 for grandma, a 26 × 11 ft hall, 2 bathrooms" },
-    { id: "large-3bhk", name: "Big family home", file: "data/designs/large-3bhk.json", plotWidth: 40, plotLength: 60, bedrooms: 3, about: "Master bedroom 14 × 16 ft, 3 bathrooms (2 attached), a 24 × 12 ft hall with a pooja corner, kitchen with utility" },
-    { id: "compact-1bhk", name: "Compact home", file: "data/designs/compact-1bhk.json", plotWidth: 20, plotLength: 35, bedrooms: 1, about: "1 bedroom (12 × 10 ft) with a dressing room, a 17 × 9 ft hall, kitchen 8 × 8 ft" }
-];
-
 const cloudReady = new Promise(resolve => window.addEventListener("nirman:cloud-ready", resolve, { once: true }));
 
 const LEVEL_FIELDS = ["rooms", "doors", "windows", "wallOpenings", "areas", "fixtures"];
@@ -288,19 +282,33 @@ function drawMiniPlan(design) {
     return svg;
 }
 
-function makeDesignCard(design, buttonLabel, onClick) {
-    const card = makeElement("article", "design-card");
+function describeDesign(design) {
+    const facts = [`${design.plotWidth} × ${design.plotLength} ft plot`, `${design.bedrooms} bedroom${design.bedrooms > 1 ? "s" : ""}`];
+    if (design.carpet) facts.push(`${design.carpet} sq ft`);
+    if (design.floors > 1) facts.push(`${design.floors} floors`);
+    return facts.join(" · ");
+}
+
+function makeDesignCard(design, buttonLabel, onClick, onPhotoClick = onClick) {
+    const card = makeElement("article", design.image ? "design-card photo-card" : "design-card");
     const details = makeElement("div");
 
     details.append(
         makeElement("h3", "", design.name),
-        makeElement("p", "", `${design.plotWidth} × ${design.plotLength} ft plot · ${design.bedrooms} bedroom(s)`),
+        makeElement("p", "", describeDesign(design)),
         makeElement("p", "", design.about),
         makeButton(buttonLabel, "button", onClick)
     );
     card.appendChild(details);
 
-    loadDesignHouse(design).then(house => house && card.prepend(drawMiniPlan(house)));
+    if (design.image) {
+        const photo = makeElement("img", "design-photo");
+        Object.assign(photo, { src: design.image, alt: `3D view of ${design.name}`, loading: "lazy", title: "Click to walk through it in 3D" });
+        photo.addEventListener("click", onPhotoClick);
+        card.prepend(photo);
+    } else {
+        loadDesignHouse(design).then(house => house && card.prepend(drawMiniPlan(house)));
+    }
 
     return card;
 }

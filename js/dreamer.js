@@ -2,7 +2,11 @@ const messageList = document.getElementById("messageList");
 const chatInput = document.getElementById("chatInput");
 const requestsDropdown = document.getElementById("requestsDropdown");
 const moreDropdown = document.getElementById("moreDropdown");
-const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5 };
+const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, single: 1, double: 2 };
+const FEATURE_WORDS = [
+    ["pooja", /pooja|puja|mandir|prayer/], ["study", /study|office/], ["utility", /utility|wash area/],
+    ["dressing room", /dressing|closet|wardrobe/], ["stairs", /stairs|staircase/], ["lobby", /lobby/]
+];
 
 let user = null;
 let conversation = null;
@@ -20,7 +24,85 @@ function startTalking() {
     chatInput.focus();
 }
 
+function parseSearch(text) {
+    const words = text.toLowerCase().replace(/,/g, "");
+    const count = word => NUMBER_WORDS[word] || Number(word);
+    const plot = words.match(/(\d+(?:\.\d+)?)\s*(?:x|×|\*|by)\s*(\d+(?:\.\d+)?)/);
+    const beds = words.match(/(\d+|one|two|three|four|five)\s*(?:bhk|bed|beds|bedroom|bedrooms)\b/);
+    const baths = words.match(/(\d+|one|two|three|four)\s*(?:bath|baths|bathroom|bathrooms|toilets?)\b/);
+    const floors = words.match(/(\d+|one|two|three|single|double)\s*(?:floor|floors|storey|storeys|story|stories)\b/);
+    const under = words.match(/(?:under|below|less than|within|upto|up to|max|maximum|at most)\s*(\d{3,5})/);
+    const over = words.match(/(?:over|above|more than|at least|min|minimum|bigger than)\s*(\d{3,5})/);
+    const around = !under && !over && words.match(/(\d{3,5})\s*(?:sq|square|sqft|carpet)/);
+
+    const search = {
+        plot: plot && [Number(plot[1]), Number(plot[2])],
+        bedrooms: beds && count(beds[1]),
+        bathrooms: baths && count(baths[1]),
+        floors: /duplex/.test(words) ? 2 : floors && count(floors[1]),
+        maxArea: under ? Number(under[1]) : around ? Math.round(Number(around[1]) * 1.15) : null,
+        minArea: over ? Number(over[1]) : around ? Math.round(Number(around[1]) * 0.85) : null,
+        features: FEATURE_WORDS.filter(([, pattern]) => pattern.test(words)).map(([name]) => name)
+    };
+
+    const found = Object.values(search).some(value => Array.isArray(value) ? value.length : value);
+    return found || /\b(house|houses|home|homes|plan|plans|design|designs|show|all)\b/.test(words) ? search : null;
+}
+
+function matchesSearch(design, search) {
+    const checks = [
+        !search.plot || (design.plotWidth <= search.plot[0] && design.plotLength <= search.plot[1]),
+        !search.bedrooms || design.bedrooms === search.bedrooms,
+        !search.bathrooms || design.bathrooms >= search.bathrooms,
+        !search.floors || design.floors === search.floors,
+        !search.maxArea || design.carpet <= search.maxArea,
+        !search.minArea || design.carpet >= search.minArea,
+        ...search.features.map(feature => design.features.some(name => name.includes(feature)))
+    ];
+    return checks.filter(ok => !ok).length;
+}
+
+function describeSearch(search) {
+    const parts = [];
+    if (search.bedrooms) parts.push(`with ${search.bedrooms} bedroom${search.bedrooms > 1 ? "s" : ""}`);
+    if (search.maxArea && search.minArea) parts.push(`around ${Math.round((search.maxArea / 1.15))} sq ft`);
+    else if (search.maxArea) parts.push(`under ${search.maxArea} sq ft`);
+    else if (search.minArea) parts.push(`over ${search.minArea} sq ft`);
+    if (search.plot) parts.push(`for a ${search.plot[0]} × ${search.plot[1]} plot`);
+    if (search.floors) parts.push(`on ${search.floors} floor${search.floors > 1 ? "s" : ""}`);
+    if (search.bathrooms) parts.push(`${parts.length ? "and" : "with"} ${search.bathrooms}+ bathrooms`);
+    if (search.features.length) parts.push(`with a ${search.features.join(" and ")}`);
+    return parts.join(" ");
+}
+
+function searchHouses(search) {
+    const ranked = DESIGNS.map(design => ({ design, misses: matchesSearch(design, search) }))
+        .sort((a, b) => a.misses - b.misses || Math.abs(a.design.carpet - (search.maxArea || a.design.carpet)) - Math.abs(b.design.carpet - (search.maxArea || b.design.carpet)));
+    const exact = ranked.filter(item => item.misses === 0).map(item => item.design);
+    const wanted = describeSearch(search);
+    const custom = search.plot && search.bedrooms && generateHouse(search.plot[0], search.plot[1], search.bedrooms)
+        ? [makeCustomDesign(search.plot[0], search.plot[1], search.bedrooms)] : [];
+
+    if (custom.length > 0) {
+        return showDesigns([...custom, ...exact.length ? exact : ranked.slice(0, 5).map(item => item.design)],
+            `I designed a house ${wanted}: it is the first card. Click a picture to walk inside.`);
+    }
+
+    if (exact.length > 0) {
+        const houses = exact.length === 1 ? "1 house" : `${exact.length} houses`;
+        return showDesigns(exact, wanted
+            ? `Here ${exact.length === 1 ? "is" : "are"} ${houses} ${wanted}. Click a picture to walk inside.`
+            : `Here are all ${houses} I have. Click a picture to walk inside.`);
+    }
+
+    showDesigns(ranked.slice(0, 6).map(item => item.design),
+        `No exact match, so here are the closest houses. I looked for houses ${wanted}.`);
+}
+
 async function answer(text) {
+    const search = parseSearch(text);
+    if (search) return searchHouses(search);
+
     const logos = document.querySelectorAll(".nirman-logo");
     logos.forEach(logo => logo.classList.add("thinking"));
 
@@ -66,51 +148,15 @@ Answer with JSON only: {"reply": "...", "plotWidth": number or null, "plotLength
 
 function answerWithFixedSentences(text) {
     const words = text.toLowerCase();
-    const plot = words.match(/(\d+(?:\.\d+)?)\s*(?:x|×|\*|by)\s*(\d+(?:\.\d+)?)/);
-    const rooms = words.match(/(\d+|one|two|three|four|five)\s*(?:bhk|bed|bedroom|bedrooms|room|rooms)\b/);
-    const bedrooms = rooms && (NUMBER_WORDS[rooms[1]] || Number(rooms[1]));
 
-    if (plot) [conversation.plotWidth, conversation.plotLength] = [Number(plot[1]), Number(plot[2])];
-    if (bedrooms) conversation.bedrooms = bedrooms;
+    if (/\b(hi|hello|hey|namaste)\b/.test(words)) return say("nirman", `Hello ${user.name}! Tell me what house you want, like "2 BHK under 900 sq ft".`);
+    if (words.includes("thank")) return say("nirman", "You're welcome! Click any picture to walk inside.");
 
-    if (/\ball\b/.test(words)) return showDesigns(DESIGNS, "Here are all the houses I have.");
-    if ((plot || bedrooms) && conversation.plotWidth && conversation.bedrooms) return suggestHouses();
-    if (plot) return say("nirman", `Got it, a ${plot[1]} × ${plot[2]} ft plot. How many bedrooms do you need?`);
-    if (bedrooms) return say("nirman", `Got it, ${bedrooms} bedroom(s). What is your plot size? For example: 20 by 35`);
-    if (/\b(hi|hello|hey|namaste)\b/.test(words)) return say("nirman", `Hello ${user.name}! Are you thinking of building a house?`);
-
-    if (/(house|home|build|design|show|plan)/.test(words)) {
-        return say("nirman", "Tell me these details and I will show you houses:\n" +
-            "• your plot size (for example: 20 by 35 ft)\n" +
-            "• your room requirements (for example: 2 bedrooms)");
-    }
-
-    if (words.includes("thank")) return say("nirman", "You're welcome! Open any house to change it and walk inside.");
-
-    say("nirman", "Sorry, I am still learning. Tell me your plot size and bedrooms, like \"20 by 35, 2 bedrooms\", or say \"show all houses\".");
+    say("nirman", "Sorry, I didn't get that. Try \"3 bedrooms\", \"30 by 40 plot\", \"under 1000 sq ft\", \"duplex with pooja\" or \"show all houses\".");
 }
 
 function suggestHouses() {
-    const { plotWidth: width, plotLength: length, bedrooms: wanted } = conversation;
-    const closest = (a, b) => Math.abs(a.bedrooms - wanted) - Math.abs(b.bedrooms - wanted);
-    const fitting = DESIGNS.filter(design => design.plotWidth <= width && design.plotLength <= length).sort(closest);
-
-    if (generateHouse(width, length, wanted)) {
-        return showDesigns([makeCustomDesign(width, length, wanted), ...fitting],
-            `I designed a house for your exact ${width} × ${length} ft plot with ${wanted} bedroom(s): it is the first card.` +
-            (fitting.length ? " The others are ready-made houses that also fit." : "") +
-            " Open one to change it and walk inside.");
-    }
-
-    if (fitting.length === 0) {
-        return showDesigns([...DESIGNS].sort(closest),
-            `None of my houses fit a ${width} × ${length} ft plot yet. Here are the closest ones; an architect can adjust them.`);
-    }
-
-    showDesigns(fitting, fitting.some(design => design.bedrooms === wanted)
-        ? `Here are houses for a ${width} × ${length} ft plot with ${wanted} bedroom(s). Open one to change it and walk inside.`
-        : `I have no house with exactly ${wanted} bedroom(s) for this plot. These are the closest ones.`) +
-        ` This plot is too small for me to design ${wanted} bedroom(s) myself, so these are ready-made ones.`;
+    searchHouses({ plot: [conversation.plotWidth, conversation.plotLength], bedrooms: conversation.bedrooms, features: [] });
 }
 
 function showDesigns(designs, message) {
@@ -127,7 +173,7 @@ function showDesignCards() {
 
     const grid = document.getElementById("designGrid");
     grid.replaceChildren(...conversation.designIds.map(id =>
-        makeDesignCard(findDesign(id), "Explore on my own", () => location.href = `lab.html?design=${id}`)));
+        makeDesignCard(findDesign(id), "🚶 Walk through", () => location.href = `walk.html?design=${id}`)));
 }
 
 async function answerRequest(project, accepted) {

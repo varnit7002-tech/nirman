@@ -293,6 +293,28 @@ textarea {
     border: 1px solid var(--border);
 }
 
+.photo-card {
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+
+.photo-card > div {
+    padding: 0 12px 12px;
+}
+
+.design-photo {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    cursor: pointer;
+}
+
+.design-photo:hover {
+    filter: brightness(1.06);
+}
+
 .form-field {
     display: flex;
     flex-direction: column;
