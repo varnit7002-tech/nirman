@@ -2,10 +2,12 @@ const svg = document.getElementById("plan");
 const SNAP = 0.5;
 const EPSILON = 0.001;
 const WALL_TOLERANCE = 0.6;
+const FINGER_REACH = 20;
 const OPPOSITE_WALL = { left: "right", right: "left", top: "bottom", bottom: "top" };
 
 let selectionID = null;
 let dragging = null;
+let grabDistance = WALL_TOLERANCE;
 let saveTimer = null;
 
 const snap = value => Math.round(value / SNAP) * SNAP;
@@ -69,15 +71,15 @@ function getSVGPoint(event) {
 
 function getWallsAtPoint(room, point) {
     const top = svgTop(room);
-    const insideX = point.x >= room.x - WALL_TOLERANCE && point.x <= room.x + room.width + WALL_TOLERANCE;
-    const insideY = point.y >= top - WALL_TOLERANCE && point.y <= top + room.length + WALL_TOLERANCE;
+    const insideX = point.x >= room.x - grabDistance && point.x <= room.x + room.width + grabDistance;
+    const insideY = point.y >= top - grabDistance && point.y <= top + room.length + grabDistance;
 
     const walls = [
         ["left", Math.abs(point.x - room.x), insideY],
         ["right", Math.abs(point.x - room.x - room.width), insideY],
         ["top", Math.abs(point.y - top), insideX],
         ["bottom", Math.abs(point.y - top - room.length), insideX]
-    ].filter(([, distance, inside]) => inside && distance <= WALL_TOLERANCE);
+    ].filter(([, distance, inside]) => inside && distance <= grabDistance);
 
     walls.sort((a, b) => a[1] - b[1]);
     return walls.map(([wall]) => wall);
@@ -464,6 +466,9 @@ function render() {
 }
 
 svg.style.touchAction = "none";
+svg.addEventListener("pointerdown", event => {
+    grabDistance = event.pointerType === "touch" ? Math.max(WALL_TOLERANCE, FINGER_REACH / svg.getScreenCTM().a) : WALL_TOLERANCE;
+}, true);
 svg.addEventListener("pointermove", event => itemDrag ? moveItem(event) : toolDrag ? updateToolDrag(event) : resizeRooms(event));
 svg.addEventListener("pointerup", event => finishItemDrag() || finishToolDrag(event) || finishEditing());
 svg.addEventListener("pointercancel", event => finishItemDrag() || finishToolDrag(event) || finishEditing());

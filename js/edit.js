@@ -3,14 +3,18 @@ const NEW_ITEM = {
     door: { width: 3, hinge: "start", isOpen: true, color: "#2878D0" },
     window: { width: 4, height: 4, sillHeight: 3 }
 };
+const ON_PHONE = matchMedia("(pointer: coarse)").matches;
+const TAP = ON_PHONE ? "Tap" : "Click";
 const TOOL_HINTS = {
-    select: "Drag a wall or a corner to resize. Drag a door or window to move it. Hold X and drag a box to make a new room.",
+    select: ON_PHONE
+        ? "Drag a wall or a corner with your finger to resize. Drag a door or window to move it. Use ＋ Room to add a room."
+        : "Drag a wall or a corner to resize. Drag a door or window to move it. Hold X and drag a box to make a new room.",
     room: "Drag a box on the empty green part of the plan to add a room.",
     cut: "Drag a box over the part of the room that should become a new room.",
     area: "Drag a box inside a room to mark an area, like a pooja ghar or a wardrobe.",
-    door: "Click on the wall of a room where the new door should go.",
-    window: "Click on the wall of a room where the new window should go.",
-    remove: "Click on a door, window or marked area to remove it."
+    door: `${TAP} on the wall of a room where the new door should go.`,
+    window: `${TAP} on the wall of a room where the new window should go.`,
+    remove: `${TAP} on a door, window or marked area to remove it.`
 };
 const TYPE_WORDS = [
     [/bed|guest/, "bedroom"], [/kitchen/, "kitchen"], [/bath|toilet|wash|wc/, "bathroom"], [/passage|corridor/, "passage"],
@@ -882,6 +886,7 @@ function runRoomTool(action) {
 }
 
 document.querySelectorAll("[data-tool]").forEach(button => button.addEventListener("click", () => setTool(button.dataset.tool)));
+showTool();
 
 document.getElementById("undoButton").addEventListener("click", undo);
 document.getElementById("renameButton").addEventListener("click", () => runRoomTool(room => renameRoom(room, prompt("New name for this room:", room.name))));
