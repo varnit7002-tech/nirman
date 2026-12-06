@@ -119,6 +119,7 @@ Possible actions:
 Use only ids from the lists above, and "actions": [] when no change is asked for.
 The app checks every change against the setbacks, minimum room sizes and locked rooms, and shows the exact result after your reply.
 So keep "reply" to one or two short, warm sentences and never invent sizes.
+When "actions" is not empty, never say the change is done; say you are trying it (like "Let me try making the kitchen wider."), because the app adds whether it worked.
 If something cannot be done, say so kindly and suggest talking to the architect.`;
 }
 
