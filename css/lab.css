@@ -439,6 +439,43 @@ body {
     }
 }
 
+@media (max-width: 600px) {
+    .plan-row {
+        flex-direction: column;
+    }
+
+    .tool-column,
+    .room-tools {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .tool-column {
+        width: auto;
+        overflow-x: auto;
+        overflow-y: visible;
+        padding-bottom: 4px;
+    }
+
+    .tool-column .tool-button,
+    #rulesButton {
+        width: auto;
+        white-space: nowrap;
+    }
+
+    .room-tools {
+        margin: 0;
+        padding: 0 8px;
+        border: none;
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+    }
+
+    #costLabel {
+        white-space: nowrap;
+    }
+}
+
 .full-3d #threeDPanel {
     position: fixed;
     inset: 0;
