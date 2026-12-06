@@ -30,7 +30,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const FIRST_USER_NUMBER = 10000001;
 const model = getGenerativeModel(getAI(aiApp, { backend: new GoogleAIBackend() }), {
-    model: "gemini-3.5-flash",
+    model: "gemini-3.5-flash-lite",
     generationConfig: { responseMimeType: "application/json" }
 });
 
