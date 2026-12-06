@@ -6,7 +6,6 @@ import {
 import {
     getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, where, arrayUnion, runTransaction
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app-check.js";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-ai.js";
 
 const app = initializeApp({
@@ -26,11 +25,6 @@ const aiApp = initializeApp({
     messagingSenderId: "943528074882",
     appId: "1:943528074882:web:093410e6c70bbfb9b69e9b"
 }, "ai");
-
-initializeAppCheck(aiApp, {
-    provider: new ReCaptchaEnterpriseProvider("6LcPtEAuAAAAAL0eFPOkkxMGGgvBqZ2V3HcOS_m2"),
-    isTokenAutoRefreshEnabled: true
-});
 
 const auth = getAuth(app);
 const db = getFirestore(app);
