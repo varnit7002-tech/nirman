@@ -6,6 +6,7 @@ import {
 import {
     getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, where, arrayUnion, runTransaction
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app-check.js";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-ai.js";
 
 const app = initializeApp({
@@ -17,12 +18,25 @@ const app = initializeApp({
     appId: "1:86631410993:web:06936348e3d6a3771bd410"
 });
 
+const aiApp = initializeApp({
+    apiKey: "AIzaSyA4j_TReZ39J4_ZaDqyU92rwgC1CUjdRiE",
+    authDomain: "nirman-ai-personal.firebaseapp.com",
+    projectId: "nirman-ai-personal",
+    storageBucket: "nirman-ai-personal.firebasestorage.app",
+    messagingSenderId: "943528074882",
+    appId: "1:943528074882:web:093410e6c70bbfb9b69e9b"
+}, "ai");
+
+initializeAppCheck(aiApp, {
+    provider: new ReCaptchaEnterpriseProvider("6LcPtEAuAAAAAL0eFPOkkxMGGgvBqZ2V3HcOS_m2"),
+    isTokenAutoRefreshEnabled: true
+});
+
 const auth = getAuth(app);
 const db = getFirestore(app);
-const AI_ENABLED = false;
 const FIRST_USER_NUMBER = 10000001;
-const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
-    model: "gemini-2.5-flash",
+const model = getGenerativeModel(getAI(aiApp, { backend: new GoogleAIBackend() }), {
+    model: "gemini-3.5-flash",
     generationConfig: { responseMimeType: "application/json" }
 });
 
@@ -70,7 +84,6 @@ const cloud = {
     signUpWithEmail: async (name, email, password) => loadUser((await createUserWithEmailAndPassword(auth, email, password)).user, name),
     sendPasswordReset: email => sendPasswordResetEmail(auth, email),
     askAI: async prompt => {
-        if (!AI_ENABLED) throw new Error("AI is switched off until billing is set up");
         return JSON.parse((await model.generateContent(prompt)).response.text());
     },
 
