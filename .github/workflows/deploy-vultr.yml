@@ -1,0 +1,25 @@
+name: Deploy to Vultr
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vultr
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir _site && cp -r *.html css js data images _site/
+      - env:
+          VULTR_SSH_KEY: ${{ secrets.VULTR_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$VULTR_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "65.20.77.77 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOSQ5zUnKOStvllM+67YwMpvnOQj+yVciZgDeVMEcVHx" > ~/.ssh/known_hosts
+      - run: rsync -az --delete _site/ deploy@65.20.77.77:/var/www/html/
