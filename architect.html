@@ -30,7 +30,7 @@
         <aside class="sidebar">
             <button class="button" id="createProjectButton">+ Create project</button>
 
-            <h2>FIND A DREAMER</h2>
+            <h2>Find a dreamer</h2>
             <form class="people-search" id="peopleSearch">
                 <select name="role" aria-label="Who are you looking for?">
                     <option value="dreamer">Dreamer</option>
@@ -41,7 +41,7 @@
             </form>
             <div id="peopleResult"></div>
 
-            <h2>OLD PROJECTS</h2>
+            <h2>Your projects</h2>
             <div id="projectList"></div>
         </aside>
 
@@ -50,69 +50,88 @@
     </div>
 
     <template id="emptyTemplate">
-        <p class="hint empty-area">
-            Create a project, or pick an old one to see its chat.
-            Tap the N to talk to Nirman.
-        </p>
+        <div class="empty-area">
+            <h2>Your projects live here</h2>
+            <p class="hint">Create a project, or pick an old one to see its chat. Tap the N to talk to Nirman.</p>
+        </div>
     </template>
 
     <template id="createFormTemplate">
         <form class="create-form" id="createForm">
             <h2>Create a project</h2>
+            <p class="hint">Nirman sends the dreamer a request. Once they accept, you both work on the same house.</p>
 
-            <label class="form-field">
-                Project name
-                <input name="name" required placeholder="e.g. Sharma House">
-            </label>
+            <fieldset>
+                <legend>Project</legend>
 
-            <div class="form-row">
+                <div class="form-row">
+                    <label class="form-field">
+                        Project name
+                        <input name="name" required placeholder="e.g. Sharma House">
+                    </label>
+
+                    <label class="form-field">
+                        Location
+                        <input name="location" required placeholder="e.g. Jaipur, Rajasthan">
+                    </label>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Dreamer</legend>
+
+                <div class="form-row">
+                    <label class="form-field">
+                        Dreamer's name
+                        <input name="dreamerName" required placeholder="e.g. Ravi Sharma">
+                    </label>
+
+                    <label class="form-field">
+                        Dreamer's email (they log in with it)
+                        <input name="dreamerEmail" type="email" required placeholder="ravi@example.com">
+                    </label>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Plot and rooms</legend>
+
+                <div class="form-row">
+                    <label class="form-field">
+                        Plot width (ft)
+                        <input name="plotWidth" type="number" min="10" step="0.5" required>
+                    </label>
+
+                    <label class="form-field">
+                        Plot length (ft)
+                        <input name="plotLength" type="number" min="10" step="0.5" required>
+                    </label>
+
+                    <label class="form-field">
+                        Bedrooms
+                        <input name="bedrooms" type="number" min="1" max="6" required>
+                    </label>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Plan and budget</legend>
+
                 <label class="form-field">
-                    Dreamer's name
-                    <input name="dreamerName" required placeholder="e.g. Ravi Sharma">
+                    Starting plan
+                    <select name="designId" id="designSelect"></select>
                 </label>
 
                 <label class="form-field">
-                    Dreamer's email (they log in with it)
-                    <input name="dreamerEmail" type="email" required placeholder="ravi@example.com">
-                </label>
-            </div>
-
-            <label class="form-field">
-                Location
-                <input name="location" required placeholder="e.g. Jaipur, Rajasthan">
-            </label>
-
-            <div class="form-row">
-                <label class="form-field">
-                    Plot width (ft)
-                    <input name="plotWidth" type="number" min="10" step="0.5" required>
+                    Budget (optional)
+                    <input name="budget" placeholder="e.g. 40 lakh">
                 </label>
 
                 <label class="form-field">
-                    Plot length (ft)
-                    <input name="plotLength" type="number" min="10" step="0.5" required>
+                    Notes (optional)
+                    <textarea name="notes" rows="3" placeholder="e.g. Grandmother needs a ground floor bedroom"></textarea>
                 </label>
-
-                <label class="form-field">
-                    Bedrooms
-                    <input name="bedrooms" type="number" min="1" max="6" required>
-                </label>
-            </div>
-
-            <label class="form-field">
-                Budget (optional)
-                <input name="budget" placeholder="e.g. 40 lakh">
-            </label>
-
-            <label class="form-field">
-                Starting plan
-                <select name="designId" id="designSelect"></select>
-            </label>
-
-            <label class="form-field">
-                Notes (optional)
-                <textarea name="notes" rows="3" placeholder="e.g. Grandmother needs a ground floor bedroom"></textarea>
-            </label>
+            </fieldset>
 
             <button class="button" type="submit">Create and send request</button>
         </form>
