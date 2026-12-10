@@ -50,10 +50,6 @@ main h2 + .hint {
     margin: 0 0 12px;
 }
 
-.project-card {
-    border-left: 4px solid var(--color-primary);
-}
-
 #designGrid .design-card {
     border-left: 4px solid var(--color-accent);
 }
@@ -142,29 +138,6 @@ main h2 + .hint {
     grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 }
 
-.exploring #projectGrid {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-}
-
-.exploring .project-card {
-    flex: none;
-    padding: 8px 12px;
-}
-
-.exploring .project-card > div {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    white-space: nowrap;
-}
-
-.exploring .project-card h3,
-.exploring .project-card p {
-    margin: 0;
-}
-
 @media (max-width: 900px) {
     .page-top {
         flex-wrap: wrap;
@@ -235,12 +208,89 @@ main h2 + .hint {
         font-size: 14px;
     }
 
-    .exploring .project-card > div {
-        flex-wrap: wrap;
-        white-space: normal;
-    }
-
     .dropdown {
         width: calc(100vw - 32px);
     }
+}
+
+#projectGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.project-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    box-shadow: var(--shadow);
+}
+
+.project-cover {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 84px;
+    background:
+        linear-gradient(rgba(33, 45, 64, 0.07) 1px, transparent 1px) 0 0 / 14px 14px,
+        linear-gradient(90deg, rgba(33, 45, 64, 0.07) 1px, transparent 1px) 0 0 / 14px 14px,
+        var(--color-primary-soft);
+    color: var(--color-primary-dark);
+}
+
+.project-cover > .icon {
+    width: 34px;
+    height: 34px;
+    stroke-width: 1.5;
+}
+
+.project-chip {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.project-chip.unread {
+    background: var(--color-primary);
+    color: white;
+}
+
+.project-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px 16px;
+}
+
+.project-body h3 {
+    margin: 0 0 2px;
+    font-size: 17px;
+}
+
+.project-body p {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 13px;
+}
+
+.project-body .button {
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
+.project-body p:last-of-type {
+    margin-bottom: 12px;
 }

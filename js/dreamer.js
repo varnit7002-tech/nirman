@@ -221,16 +221,21 @@ function showProjects(allProjects) {
     document.getElementById("projectsSection").hidden = shared.length === 0;
     document.getElementById("projectGrid").replaceChildren(...shared.map(project => {
         const count = countUnread(project);
-        const card = makeElement("article", "design-card project-card");
-        const details = makeElement("div");
+        const card = makeElement("article", "project-card");
+        const cover = makeElement("div", "project-cover");
+        const body = makeElement("div", "project-body");
+        const plot = project.plotWidth && project.plotLength
+            ? `${project.plotWidth} × ${project.plotLength} ft plot · ${project.bedrooms} bedroom${Number(project.bedrooms) === 1 ? "" : "s"}`
+            : "";
 
-        details.append(
+        cover.append(icon("house"), makeElement("span", count > 0 ? "project-chip unread" : "project-chip", count > 0 ? `${count} new` : "Shared"));
+        body.append(
             makeElement("h3", "", project.name),
-            makeElement("p", "", `With architect ${project.architectName} · ${project.location}`),
-            makeElement("p", "", count > 0 ? `${count} new message(s)` : "No new messages"),
-            makeButton("Open shared project", "button", () => location.href = `lab.html?project=${project.id}`)
+            makeElement("p", "", `${project.location} · Architect ${project.architectName}`),
+            makeElement("p", "", plot),
+            makeButton("Open project", "button", () => location.href = `lab.html?project=${project.id}`)
         );
-        card.appendChild(details);
+        card.append(cover, body);
         return card;
     }));
 }
