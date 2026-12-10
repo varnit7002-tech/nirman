@@ -24,7 +24,7 @@ const RUN_SPEED = 17;
 const EPSILON = 0.001;
 const ROOM_COLORS = {
     living: "#e6c9a8", bedroom: "#b5d8f0", passage: "#d5d5d5", kitchen: "#b8dfb8", bathroom: "#a8dce8",
-    pooja: "#fde68a", store: "#e5e7eb", study: "#c7d2fe"
+    pooja: "#fde68a", store: "#e5e7eb", study: "#c7d2fe", gym: "#4a4e55"
 };
 const KEYS = {
     KeyW: "forward", ArrowUp: "forward",
@@ -125,7 +125,7 @@ const FLOOR_TEXTURES = {
         }
     })
 };
-const FLOOR_FOR_TYPE = { bedroom: "wood", study: "wood", living: "stone", passage: "stone", kitchen: "tiles", bathroom: "tiles", terrace: "tiles" };
+const FLOOR_FOR_TYPE = { bedroom: "wood", study: "wood", gaming: "wood", living: "stone", dining: "stone", passage: "stone", kitchen: "tiles", bathroom: "tiles", utility: "tiles", terrace: "tiles", balcony: "tiles" };
 
 function floorMaterial(room, selected) {
     if (room.floorColor) return material(room.floorColor, selected ? { emissive: "#1d4ed8", emissiveIntensity: 0.3 } : {});

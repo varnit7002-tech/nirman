@@ -3,7 +3,7 @@ const chatInput = document.getElementById("chatInput");
 const NIRMAN_HELP = "I can:\n" +
     "• make a room bigger or smaller: \"make bedroom 1 bigger\", \"make the kitchen 2 ft wider\"\n" +
     "• open or close a door: \"close the main door\"\n" +
-    "• add a room: \"add a study 10 by 12\", \"add a room next to the kitchen\"\n" +
+    "• add a room: \"add a study 10 by 12\", \"add a gym 12 by 10\", \"add a room next to the kitchen\"\n" +
     "• change rooms: \"split bedroom 1\", \"merge the passage with bedroom 2\", \"delete the passage\", \"rename bedroom 2 to study\"\n" +
     "• add doors and windows: \"add a window to the kitchen\"\n" +
     "• mark small areas: \"add a pooja ghar in the hall\"\n" +
@@ -214,7 +214,7 @@ function answerWithFixedSentences(text) {
     const namedArea = (house.areas || []).find(area => words.includes(area.name.toLowerCase()));
     if (/\b(delete|remove)\b/.test(words) && namedArea) return removeArea(namedArea, byNirman());
 
-    const newRoom = words.match(/\b(?:add|build|make|create) (?:a |an |one )?(?:new |more |another |extra )?((?:guest |store |pooja |puja |study )?room|bedroom|study|store|bathroom|toilet|kitchen|office)\b(?:.*?(\d+(?:\.\d+)?)\s*(?:x|×|by)\s*(\d+(?:\.\d+)?))?/);
+    const newRoom = words.match(/\b(?:add|build|make|create) (?:a |an |one )?(?:new |more |another |extra )?((?:guest |store |pooja |puja |study |gaming |game |dining |utility )?room|bedroom|study|store|bathroom|toilet|kitchen|office|gym|balcony)\b(?:.*?(\d+(?:\.\d+)?)\s*(?:x|×|by)\s*(\d+(?:\.\d+)?))?/);
     if (newRoom && !/\b(in|inside) (the )?\w/.test(words) && !/(bigger|larger|wider|longer|smaller|narrower|shorter)/.test(words)) {
         const size = newRoom[2] ? [Number(newRoom[2]), Number(newRoom[3])] : undefined;
         const name = newRoom[1] === "room" ? "New room" : newRoom[1];

@@ -17,6 +17,8 @@ const TOOL_HINTS = {
     remove: `${TAP} on a door, window or marked area to remove it.`
 };
 const TYPE_WORDS = [
+    [/gym|fitness|workout/, "gym"], [/gaming|game room|games room|play ?station/, "gaming"], [/dining/, "dining"],
+    [/balcony|sit ?out/, "balcony"], [/utility|laundry|wash ?area/, "utility"],
     [/bed|guest/, "bedroom"], [/kitchen/, "kitchen"], [/bath|toilet|wash|wc/, "bathroom"], [/passage|corridor/, "passage"],
     [/stair/, "stairs"], [/terrace/, "terrace"], [/hall|living|drawing|lounge/, "living"], [/pooja|puja|mandir|prayer/, "pooja"], [/store|wardrobe|dress|closet/, "store"], [/study|office/, "study"]
 ];

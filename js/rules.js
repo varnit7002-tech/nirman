@@ -1,6 +1,6 @@
 const SQ_FT_PER_M2 = 10.764;
 const FT_PER_M = 3.281;
-const HABITABLE = ["living", "bedroom", "study"];
+const HABITABLE = ["living", "bedroom", "study", "gym", "gaming", "dining"];
 const NBC_SIZES = {
     bigRoom: { area: 9.5, width: 2.4 },
     habitable: { area: 7.5, width: 2.1 },

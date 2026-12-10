@@ -23,7 +23,9 @@ const THEME = {
     pot: "#9a6a4c",
     rug: "#c9b79c",
     rugInner: "#e4d9c6",
-    books: ["#7f826b", "#212d40", "#a2a392"]
+    books: ["#7f826b", "#212d40", "#a2a392"],
+    rubber: "#3a3d42",
+    glow: "#7fb3a8"
 };
 
 const part = (u0, u1, v0, v1, h0, h1, color) => ({ u0, u1, v0, v1, h0, h1, color });
@@ -116,6 +118,96 @@ function altar(width) {
     return { name: "altar", w: width, d: 1.5, parts: [part(0, width, 0, 1.5, 0, 2.6, THEME.wood), part(0.2, width - 0.2, 0.1, 0.7, 2.6, 4, THEME.gold)] };
 }
 
+const treadmill = { name: "treadmill", w: 2.8, d: 6.2, parts: [
+    part(0, 2.8, 0.8, 6.2, 0, 0.6, THEME.screen),
+    part(0.35, 2.45, 0.9, 6.1, 0.6, 0.66, THEME.rubber),
+    part(0, 0.2, 0.8, 1.1, 0.6, 4.3, THEME.metal),
+    part(2.6, 2.8, 0.8, 1.1, 0.6, 4.3, THEME.metal),
+    part(0, 2.8, 0.5, 1.2, 4.3, 4.8, THEME.screen)
+] };
+
+const exerciseBike = { name: "exercise bike", w: 2, d: 4, parts: [
+    part(0.6, 1.4, 0.5, 3.8, 0, 0.3, THEME.metal),
+    part(0.8, 1.2, 0.6, 1.7, 0.3, 2.1, THEME.screen),
+    part(0.85, 1.15, 0.9, 1.2, 2.1, 3.8, THEME.metal),
+    part(0.3, 1.7, 0.8, 1.2, 3.8, 4, THEME.screen),
+    part(0.85, 1.15, 2.8, 3.1, 0.3, 3, THEME.metal),
+    part(0.6, 1.4, 2.6, 3.5, 3, 3.3, THEME.screen)
+] };
+
+function dumbbellRack(w) {
+    return { name: "dumbbell rack", w, d: 1.6, parts: [
+        part(0, 0.2, 0, 1.6, 0, 2.6, THEME.metal),
+        part(w - 0.2, w, 0, 1.6, 0, 2.6, THEME.metal),
+        part(0, w, 0.1, 1.5, 0.6, 0.75, THEME.metal),
+        part(0, w, 0.1, 1.5, 1.7, 1.85, THEME.metal),
+        part(0.4, w - 0.4, 0.25, 1.35, 0.75, 1.15, THEME.screen),
+        part(0.4, w - 0.4, 0.25, 1.35, 1.85, 2.2, THEME.screen)
+    ] };
+}
+
+const weightBench = { name: "weight bench", w: 1.8, d: 4.6, parts: [
+    part(0, 0.2, 0, 0.4, 0, 4.6, THEME.metal),
+    part(1.6, 1.8, 0, 0.4, 0, 4.6, THEME.metal),
+    part(0, 1.8, 0.1, 0.3, 4.1, 4.25, THEME.metal),
+    part(0.7, 1.1, 0.8, 1.2, 0, 1.4, THEME.metal),
+    part(0.7, 1.1, 3.9, 4.3, 0, 1.4, THEME.metal),
+    part(0.3, 1.5, 0.6, 4.5, 1.4, 1.8, THEME.accentChair)
+] };
+
+const multiGym = { name: "multi-gym", w: 4.5, d: 4.2, tall: true, parts: [
+    part(0, 4.5, 0, 4.2, 0, 0.2, THEME.metal),
+    part(0, 0.7, 0, 0.8, 0.2, 7, THEME.metal),
+    part(0.1, 0.6, 0.1, 0.7, 0.2, 4.2, THEME.screen),
+    part(0, 4.5, 0, 0.5, 6.6, 7, THEME.metal),
+    part(2.5, 2.9, 2.4, 2.8, 0.2, 1.4, THEME.metal),
+    part(2, 3.4, 2, 3.4, 1.4, 1.8, THEME.accentChair),
+    part(2, 3.4, 1.7, 2, 1.8, 4.3, THEME.accentChair)
+] };
+
+const yogaMat = { name: "yoga mat", w: 2.2, d: 6, flat: true, parts: [part(0, 2.2, 0, 6, 0, 0.05, THEME.upholstery)] };
+const gymMirror = { name: "mirror", w: 5, d: 0.15, parts: [part(0, 5, 0, 0.15, 1.2, 7, THEME.mirror)] };
+const storageRack = { name: "storage rack", w: 3, d: 1.4, tall: true, parts: [
+    part(0, 3, 0, 1.4, 0, 6, THEME.metal),
+    part(0.2, 1.4, 0.2, 1.2, 1, 1.8, THEME.upholstery),
+    part(1.6, 2.8, 0.2, 1.2, 3, 3.6, THEME.accentChair)
+] };
+
+function gamingDesk(w) {
+    const middle = w / 2;
+    return { name: "gaming desk", w, d: 5, parts: [
+        part(0, w, 0, 2.6, 2.4, 2.55, THEME.screen),
+        part(0, 0.2, 0, 2.6, 0, 2.4, THEME.screen),
+        part(w - 0.2, w, 0, 2.6, 0, 2.4, THEME.screen),
+        part(0, w, 2.5, 2.6, 2.25, 2.4, THEME.glow),
+        part(middle - 1.4, middle + 1.4, 0.3, 0.45, 3.1, 4.6, THEME.screen),
+        part(middle - 0.2, middle + 0.2, 0.4, 0.8, 2.55, 3.1, THEME.metal),
+        part(middle - 0.9, middle + 0.9, 1.4, 1.9, 2.55, 2.62, THEME.countertop),
+        part(middle + 1.1, middle + 1.4, 1.5, 1.8, 2.55, 2.6, THEME.countertop),
+        part(w - 0.9, w - 0.25, 0.3, 2.1, 0, 1.8, THEME.countertop),
+        part(w - 0.9, w - 0.25, 2.1, 2.15, 0.2, 1.6, THEME.glow),
+        part(middle - 1.1, middle + 1.1, 3.2, 5, 1.4, 1.9, THEME.accentChair),
+        part(middle - 1.1, middle + 1.1, 4.7, 5, 1.9, 5, THEME.accentChair),
+        part(middle - 0.3, middle + 0.3, 3.8, 4.4, 0, 1.4, THEME.metal)
+    ] };
+}
+
+function consoleTv(w) {
+    return { name: "tv", faces: "sofa", w, d: 1.6, parts: [
+        part(0, w, 0, 1.6, 0, 1.6, THEME.darkWood),
+        part(0.5, w - 0.5, 0.4, 0.55, 2.2, 5, THEME.screen),
+        part(w / 2 - 0.6, w / 2 + 0.6, 0.4, 1.2, 1.6, 1.85, THEME.white),
+        part(0.3, 0.9, 0.3, 1.1, 1.6, 2.8, THEME.screen),
+        part(w - 0.9, w - 0.3, 0.3, 1.1, 1.6, 2.8, THEME.screen)
+    ] };
+}
+
+const beanbag = { name: "beanbag", w: 2.6, d: 2.6, parts: [part(0, 2.6, 0, 2.6, 0, 1.2, THEME.upholstery), part(0.2, 2.4, 0, 0.8, 1.2, 2.3, THEME.upholstery)] };
+const cabinet = { name: "cabinet", w: 3, d: 1.6, parts: [part(0, 3, 0, 1.6, 0, 3, THEME.wood), part(1.45, 1.55, 1.6, 1.65, 0.6, 2.6, THEME.darkWood)] };
+const sideboard = { name: "sideboard", w: 5, d: 1.6, parts: [part(0, 5, 0, 1.6, 0, 2.8, THEME.darkWood), part(0.3, 4.7, 0, 0.1, 3.4, 5.4, THEME.mirror)] };
+const washingMachine = { name: "washing machine", w: 2, d: 2, parts: [part(0, 2, 0, 2, 0, 2.8, THEME.white), part(0.5, 1.5, 2, 2.05, 0.9, 1.9, THEME.screen)] };
+const utilitySink = { name: "utility sink", w: 3, d: 2, parts: [part(0, 3, 0, 2, 0, 2.9, THEME.white), part(0, 3, 0, 2, 2.9, 3.05, THEME.countertop), part(1.3, 1.7, 0.1, 0.3, 3.05, 4, THEME.metal)] };
+
 const centered = item => ({ ...item, center: true });
 
 function furnitureFor(room) {
@@ -148,7 +240,11 @@ function furnitureFor(room) {
     if (room.type === "store") return /dress|wardrobe|closet/i.test(room.name) ? [[wardrobe(4), wardrobe(3)], [wardrobe(4), wardrobe(3)], [dresser]] : [[shelves], [shelves]];
     if (room.type === "pooja") return [[altar(Math.min(3, shortSide - 1))], [plant]];
     if (room.type === "passage") return [[shoeRack], [plant]];
-    if (room.type === "terrace") return [[plant], [plant], [armchair], [armchair], [plant]];
+    if (room.type === "terrace" || room.type === "balcony") return [[plant], [plant], [armchair], [armchair], [plant]];
+    if (room.type === "gym") return [[treadmill, exerciseBike], [multiGym], [dumbbellRack(4), dumbbellRack(3)], [weightBench], [exerciseBike], [storageRack], [gymMirror], [centered(yogaMat)]];
+    if (room.type === "gaming") return [[gamingDesk(5.5), gamingDesk(4.5)], [consoleTv(6), consoleTv(4.5)], [{ ...sofa(6), faces: "tv" }, { ...sofa(4.5), faces: "tv" }, beanbag], [beanbag], [cabinet], [plant], rugFor(6, 8)];
+    if (room.type === "dining") return [[centered(diningSet(6)), centered(diningSet(4)), centered(diningSet(2))], [sideboard], [plant], [lamp]];
+    if (room.type === "utility") return [[washingMachine], [utilitySink], [shelves]];
     return [];
 }
 
