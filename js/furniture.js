@@ -1,14 +1,30 @@
-const WOOD = "#a0764a";
-const DARK_WOOD = "#6b4a2b";
-const WHITE = "#f8fafc";
-const FABRIC = "#64748b";
-const STEEL = "#9ca3af";
-const GOLD = "#d4a017";
-
-const GREEN = "#3f8f4a";
-const POT = "#9a5b3c";
-const RUG = "#b9845f";
-const BLACK = "#111827";
+// One set of materials for the whole house, so the furniture on every
+// floor looks like it belongs together. Fabrics follow the Nirman palette.
+const THEME = {
+    wood: "#a7825a",
+    darkWood: "#6b4f36",
+    white: "#f4f1ea",
+    upholstery: "#7f826b",
+    cushion: "#d4cdc3",
+    accentChair: "#212d40",
+    linen: "#f8f4e3",
+    throw: "#a2a392",
+    pillow: "#e8e2d6",
+    metal: "#9a998c",
+    screen: "#1b1f27",
+    countertop: "#3a3f47",
+    appliance: "#d6d3cc",
+    glass: "#cfe3e8",
+    mirror: "#d9dee2",
+    tile: "#e5e1d8",
+    lampShade: "#f3e6c4",
+    gold: "#c9a24a",
+    plant: "#5f7f4a",
+    pot: "#9a6a4c",
+    rug: "#c9b79c",
+    rugInner: "#e4d9c6",
+    books: ["#7f826b", "#212d40", "#a2a392"]
+};
 
 const part = (u0, u1, v0, v1, h0, h1, color) => ({ u0, u1, v0, v1, h0, h1, color });
 const shift = (parts, du, dv = 0) => parts.map(p => ({ ...p, u0: p.u0 + du, u1: p.u1 + du, v0: p.v0 + dv, v1: p.v1 + dv }));
@@ -16,72 +32,72 @@ const shift = (parts, du, dv = 0) => parts.map(p => ({ ...p, u0: p.u0 + du, u1: 
 function bed(w) {
     return {
         name: "bed", w, d: 6.5, parts: [
-            part(0, w, 0, 0.3, 0, 3.2, DARK_WOOD),
-            part(0, w, 0.3, 6.5, 0, 1.3, WOOD),
-            part(0.15, w - 0.15, 0.35, 6.4, 1.3, 1.9, WHITE),
-            part(0.3, w - 0.3, 0.5, 1.6, 1.9, 2.2, "#e2e8f0"),
-            part(0.15, w - 0.15, 3.2, 6.4, 1.9, 2.05, "#93c5fd")
+            part(0, w, 0, 0.3, 0, 3.2, THEME.darkWood),
+            part(0, w, 0.3, 6.5, 0, 1.3, THEME.wood),
+            part(0.15, w - 0.15, 0.35, 6.4, 1.3, 1.9, THEME.linen),
+            part(0.3, w - 0.3, 0.5, 1.6, 1.9, 2.2, THEME.pillow),
+            part(0.15, w - 0.15, 3.2, 6.4, 1.9, 2.05, THEME.throw)
         ]
     };
 }
 
-const sideTable = (u = 0) => [part(u, u + 1.4, 0.1, 1.5, 0, 2, DARK_WOOD), part(u + 0.4, u + 1, 0.4, 1, 2, 2.9, "#fde68a")];
+const sideTable = (u = 0) => [part(u, u + 1.4, 0.1, 1.5, 0, 2, THEME.darkWood), part(u + 0.4, u + 1, 0.4, 1, 2, 2.9, THEME.lampShade)];
 
 function bedSet(w) {
     return { ...bed(w), name: "bed", w: w + 3.2, parts: [...sideTable(0), ...shift(bed(w).parts, 1.6), ...sideTable(w + 1.8)] };
 }
 
 function wardrobe(w) {
-    return { name: "wardrobe", w, d: 2, tall: true, parts: [part(0, w, 0, 2, 0, 7, WOOD), part(w / 2 - 0.05, w / 2 + 0.05, 1.95, 2.02, 0.5, 6.5, DARK_WOOD)] };
+    return { name: "wardrobe", w, d: 2, tall: true, parts: [part(0, w, 0, 2, 0, 7, THEME.wood), part(w / 2 - 0.05, w / 2 + 0.05, 1.95, 2.02, 0.5, 6.5, THEME.darkWood)] };
 }
 
-const dresser = { name: "dresser", w: 3.5, d: 1.5, parts: [part(0, 3.5, 0, 1.5, 0, 2.6, WOOD), part(0.6, 2.9, 0, 0.1, 2.6, 5.2, "#cbd5e1"), part(1.3, 2.2, 2, 2.9, 0, 1.4, FABRIC)] };
+const dresser = { name: "dresser", w: 3.5, d: 1.5, parts: [part(0, 3.5, 0, 1.5, 0, 2.6, THEME.wood), part(0.6, 2.9, 0, 0.1, 2.6, 5.2, THEME.mirror), part(1.3, 2.2, 2, 2.9, 0, 1.4, THEME.upholstery)] };
 
 function sofa(w) {
     return {
         name: "sofa", w, d: 2.8, parts: [
-            part(0, w, 0, 0.8, 0, 2.8, FABRIC),
-            part(0, w, 0.8, 2.8, 0, 1.4, FABRIC),
-            part(0, 0.5, 0.8, 2.8, 1.4, 2.1, FABRIC),
-            part(w - 0.5, w, 0.8, 2.8, 1.4, 2.1, FABRIC),
-            part(0.6, 1.6, 0.85, 1.3, 1.4, 2.3, "#f59e0b"),
-            part(w - 1.6, w - 0.6, 0.85, 1.3, 1.4, 2.3, "#f59e0b")
+            part(0, w, 0, 0.8, 0, 2.8, THEME.upholstery),
+            part(0, w, 0.8, 2.8, 0, 1.4, THEME.upholstery),
+            part(0, 0.5, 0.8, 2.8, 1.4, 2.1, THEME.upholstery),
+            part(w - 0.5, w, 0.8, 2.8, 1.4, 2.1, THEME.upholstery),
+            part(0.6, 1.6, 0.85, 1.3, 1.4, 2.3, THEME.cushion),
+            part(w - 1.6, w - 0.6, 0.85, 1.3, 1.4, 2.3, THEME.cushion)
         ]
     };
 }
 
-const sofaSet = { ...sofa(7), d: 5.6, parts: [...sofa(7).parts, part(1.75, 5.25, 4, 5.6, 0, 1.4, WOOD)] };
-const armchair = { name: "armchair", w: 2.6, d: 2.6, parts: [part(0, 2.6, 0, 0.6, 0, 2.8, "#9a3412"), part(0, 2.6, 0.6, 2.6, 0, 1.4, "#9a3412"), part(0, 0.4, 0.6, 2.6, 1.4, 2, "#9a3412"), part(2.2, 2.6, 0.6, 2.6, 1.4, 2, "#9a3412")] };
+const sofaSet = { ...sofa(7), d: 5.6, parts: [...sofa(7).parts, part(1.75, 5.25, 4, 5.6, 0, 1.4, THEME.wood)] };
+const armchair = { name: "armchair", w: 2.6, d: 2.6, parts: [part(0, 2.6, 0, 0.6, 0, 2.8, THEME.accentChair), part(0, 2.6, 0.6, 2.6, 0, 1.4, THEME.accentChair), part(0, 0.4, 0.6, 2.6, 1.4, 2, THEME.accentChair), part(2.2, 2.6, 0.6, 2.6, 1.4, 2, THEME.accentChair)] };
 
 function tvUnit(w) {
-    return { name: "tv", w, d: 1.4, parts: [part(0, w, 0, 1.4, 0, 1.6, DARK_WOOD), part(0.5, w - 0.5, 0.4, 0.55, 2.2, 4.4, BLACK)] };
+    return { name: "tv", faces: "sofa", w, d: 1.4, parts: [part(0, w, 0, 1.4, 0, 1.6, THEME.darkWood), part(0.5, w - 0.5, 0.4, 0.55, 2.2, 4.4, THEME.screen)] };
 }
 
 function counter(length) {
     return {
         name: "counter", w: length, d: 2, parts: [
-            part(0, length, 0, 2, 0, 2.9, WHITE),
-            part(0, length, 0, 2, 2.9, 3.05, "#374151"),
-            part(0.5, 2.5, 0.3, 1.7, 3.05, 3.2, BLACK),
-            part(length - 2.2, length - 0.6, 0.4, 1.6, 2.95, 3.1, STEEL),
-            part(0, length, 0, 1.1, 5, 7, WOOD)
+            part(0, length, 0, 2, 0, 2.9, THEME.white),
+            part(0, length, 0, 2, 2.9, 3.05, THEME.countertop),
+            part(0.5, 2.5, 0.3, 1.7, 3.05, 3.2, THEME.screen),
+            part(length - 2.2, length - 0.6, 0.4, 1.6, 2.95, 3.1, THEME.metal),
+            part(0, length, 0, 1.1, 5, 7, THEME.wood)
         ]
     };
 }
 
-const fridge = { name: "fridge", w: 2.4, d: 2.3, tall: true, parts: [part(0, 2.4, 0, 2.3, 0, 6.2, "#d1d5db"), part(1.9, 2, 2.3, 2.38, 3.3, 5.5, STEEL)] };
-const toilet = { name: "toilet", w: 1.6, d: 2.4, parts: [part(0, 1.6, 0, 0.6, 0, 3, WHITE), part(0.2, 1.4, 0.6, 2.4, 0, 1.4, WHITE)] };
-const basin = { name: "basin", w: 1.8, d: 1.4, parts: [part(0.6, 1.2, 0.2, 0.8, 0, 2.6, WHITE), part(0, 1.8, 0, 1.4, 2.6, 2.9, WHITE), part(0.2, 1.6, 0, 0.08, 3.4, 5.4, "#cbd5e1")] };
-const shower = { name: "shower", w: 3, d: 3, parts: [part(0, 3, 0, 3, 0, 0.2, "#e5e7eb"), part(2.95, 3, 0, 3, 0.2, 6.5, "#bae6fd"), part(1.3, 1.7, 0, 0.3, 5.8, 6.4, STEEL)] };
-const desk = { name: "desk", w: 4, d: 4, parts: [part(0, 4, 0, 2, 2.4, 2.55, WOOD), part(0, 0.2, 0, 2, 0, 2.4, WOOD), part(3.8, 4, 0, 2, 0, 2.4, WOOD), part(1.4, 2.6, 2.4, 3.6, 0, 1.5, FABRIC), part(1.2, 2.8, 0.2, 0.3, 2.55, 3.6, BLACK)] };
-const shelves = { name: "shelves", w: 4, d: 1.5, tall: true, parts: [part(0, 4, 0, 1.5, 0, 7, STEEL)] };
-const bookshelf = { name: "bookshelf", w: 3, d: 1.2, tall: true, parts: [part(0, 3, 0, 1.2, 0, 6.5, DARK_WOOD), part(0.2, 1.4, 0.2, 1, 1.5, 2.4, "#b91c1c"), part(1.5, 2.8, 0.2, 1, 3.5, 4.4, "#1d4ed8"), part(0.3, 2.6, 0.2, 1, 5.2, 6, "#15803d")] };
-const shoeRack = { name: "shoe rack", w: 3, d: 1.2, parts: [part(0, 3, 0, 1.2, 0, 2.5, WOOD)] };
-const plant = { name: "plant", w: 1.4, d: 1.4, parts: [part(0.25, 1.15, 0.25, 1.15, 0, 1.2, POT), part(0, 1.4, 0, 1.4, 1.2, 3.4, GREEN)] };
-const lamp = { name: "lamp", w: 1, d: 1, parts: [part(0.4, 0.6, 0.4, 0.6, 0, 4.6, BLACK), part(0, 1, 0, 1, 4.6, 5.6, "#fef3c7")] };
+const fridge = { name: "fridge", w: 2.4, d: 2.3, tall: true, parts: [part(0, 2.4, 0, 2.3, 0, 6.2, THEME.appliance), part(1.9, 2, 2.3, 2.38, 3.3, 5.5, THEME.metal)] };
+const toilet = { name: "toilet", w: 1.6, d: 2.4, parts: [part(0, 1.6, 0, 0.6, 0, 3, THEME.white), part(0.2, 1.4, 0.6, 2.4, 0, 1.4, THEME.white)] };
+const basin = { name: "basin", w: 1.8, d: 1.4, parts: [part(0.6, 1.2, 0.2, 0.8, 0, 2.6, THEME.white), part(0, 1.8, 0, 1.4, 2.6, 2.9, THEME.white), part(0.2, 1.6, 0, 0.08, 3.4, 5.4, THEME.mirror)] };
+const shower = { name: "shower", w: 3, d: 3, parts: [part(0, 3, 0, 3, 0, 0.2, THEME.tile), part(2.95, 3, 0, 3, 0.2, 6.5, THEME.glass), part(1.3, 1.7, 0, 0.3, 5.8, 6.4, THEME.metal)] };
+const desk = { name: "desk", w: 4, d: 4, parts: [part(0, 4, 0, 2, 2.4, 2.55, THEME.wood), part(0, 0.2, 0, 2, 0, 2.4, THEME.wood), part(3.8, 4, 0, 2, 0, 2.4, THEME.wood), part(1.4, 2.6, 2.4, 3.6, 0, 1.5, THEME.upholstery), part(1.2, 2.8, 0.2, 0.3, 2.55, 3.6, THEME.screen)] };
+const shelves = { name: "shelves", w: 4, d: 1.5, tall: true, parts: [part(0, 4, 0, 1.5, 0, 7, THEME.metal)] };
+const bookshelf = { name: "bookshelf", w: 3, d: 1.2, tall: true, parts: [part(0, 3, 0, 1.2, 0, 6.5, THEME.darkWood), part(0.2, 1.4, 0.2, 1, 1.5, 2.4, THEME.books[0]), part(1.5, 2.8, 0.2, 1, 3.5, 4.4, THEME.books[1]), part(0.3, 2.6, 0.2, 1, 5.2, 6, THEME.books[2])] };
+const shoeRack = { name: "shoe rack", w: 3, d: 1.2, parts: [part(0, 3, 0, 1.2, 0, 2.5, THEME.wood)] };
+const plant = { name: "plant", w: 1.4, d: 1.4, parts: [part(0.25, 1.15, 0.25, 1.15, 0, 1.2, THEME.pot), part(0, 1.4, 0, 1.4, 1.2, 3.4, THEME.plant)] };
+const lamp = { name: "lamp", w: 1, d: 1, parts: [part(0.4, 0.6, 0.4, 0.6, 0, 4.6, THEME.screen), part(0, 1, 0, 1, 4.6, 5.6, THEME.lampShade)] };
 
 function rug(w, d) {
-    return { name: "rug", w, d, flat: true, parts: [part(0, w, 0, d, 0, 0.03, RUG), part(0.4, w - 0.4, 0.4, d - 0.4, 0.03, 0.04, "#d6b48a")] };
+    return { name: "rug", w, d, flat: true, parts: [part(0, w, 0, d, 0, 0.03, THEME.rug), part(0.4, w - 0.4, 0.4, d - 0.4, 0.03, 0.04, THEME.rugInner)] };
 }
 
 function diningSet(seats) {
@@ -90,14 +106,14 @@ function diningSet(seats) {
     const perSide = Math.max(1, seats / 2);
     for (let i = 0; i < perSide; i++) {
         const u = (length / perSide) * (i + 0.5) + 0.25;
-        chairs.push(part(u, u + 1.4, 0, 1.3, 0, 1.6, WOOD), part(u, u + 1.4, 0, 0.2, 1.6, 3, WOOD));
-        chairs.push(part(u, u + 1.4, 4.2, 5.5, 0, 1.6, WOOD), part(u, u + 1.4, 5.3, 5.5, 1.6, 3, WOOD));
+        chairs.push(part(u, u + 1.4, 0, 1.3, 0, 1.6, THEME.wood), part(u, u + 1.4, 0, 0.2, 1.6, 3, THEME.wood));
+        chairs.push(part(u, u + 1.4, 4.2, 5.5, 0, 1.6, THEME.wood), part(u, u + 1.4, 5.3, 5.5, 1.6, 3, THEME.wood));
     }
-    return { name: "dining", w: length + 0.5, d: 5.5, parts: [part(0, length + 0.5, 1.3, 4.2, 2.4, 2.6, DARK_WOOD), part(0.3, 0.6, 1.6, 3.9, 0, 2.4, DARK_WOOD), part(length - 0.1, length + 0.2, 1.6, 3.9, 0, 2.4, DARK_WOOD), ...chairs] };
+    return { name: "dining", w: length + 0.5, d: 5.5, parts: [part(0, length + 0.5, 1.3, 4.2, 2.4, 2.6, THEME.darkWood), part(0.3, 0.6, 1.6, 3.9, 0, 2.4, THEME.darkWood), part(length - 0.1, length + 0.2, 1.6, 3.9, 0, 2.4, THEME.darkWood), ...chairs] };
 }
 
 function altar(width) {
-    return { name: "altar", w: width, d: 1.5, parts: [part(0, width, 0, 1.5, 0, 2.6, WOOD), part(0.2, width - 0.2, 0.1, 0.7, 2.6, 4, GOLD)] };
+    return { name: "altar", w: width, d: 1.5, parts: [part(0, width, 0, 1.5, 0, 2.6, THEME.wood), part(0.2, width - 0.2, 0.1, 0.7, 2.6, 4, THEME.gold)] };
 }
 
 const centered = item => ({ ...item, center: true });
@@ -198,10 +214,14 @@ function shrink(zone, keep) {
     return { ...zone, [along]: zone[along] + cut, [across]: zone[across] - 2 * cut };
 }
 
+const OPPOSITE_WALL = { top: "bottom", bottom: "top", left: "right", right: "left" };
+
 function placeInRoom(room, item, zones, placed, doorClearance = 1) {
+    const facing = item.faces && placed.find(other => other.roomId === room.id && other.name === item.faces);
     const walls = ["top", "left", "right", "bottom"]
         .map(wall => ({ wall, length: wallFrame(room, wall, 0).length }))
-        .sort((a, b) => b.length - a.length);
+        .sort((a, b) => b.length - a.length)
+        .sort((a, b) => (b.wall === OPPOSITE_WALL[facing?.wall]) - (a.wall === OPPOSITE_WALL[facing?.wall]));
 
     for (const { wall, length } of walls) {
         const spots = [];
@@ -220,7 +240,7 @@ function placeInRoom(room, item, zones, placed, doorClearance = 1) {
             if (zones.some(zone => (zone.forAll || (zone.forTall && item.tall)) && overlaps(shrink(zone, doorClearance), box))) continue;
             if (placed.some(other => !other.flat && overlaps(other.box, box))) continue;
 
-            return { ...item, roomId: room.id, frame: inset, box };
+            return { ...item, roomId: room.id, wall, frame: inset, box };
         }
     }
 
