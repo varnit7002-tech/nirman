@@ -65,6 +65,9 @@ scene.add(grass);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
+controls.minDistance = 4;
+controls.maxDistance = 600;
+controls.maxPolarAngle = Math.PI / 2 - 0.05;
 
 const walker = new PointerLockControls(camera, renderer.domElement);
 const houseGroup = new THREE.Group();
@@ -938,10 +941,50 @@ function update3DHouse(realHouse, selectedRoomId = null, levelIndex = 0) {
     if (walking) camera.position.y = walkBase + EYE_HEIGHT;
 
     if (!cameraReady) {
-        camera.position.set(width / 2 + width * 0.7, Math.max(14, width * 0.45), length + Math.max(28, width * 0.9));
-        controls.target.set(width / 2, 4, length * 0.55);
+        showWholeHouse("reset");
         cameraReady = true;
     }
+}
+
+const VIEW_DIRECTIONS = { reset: [0.7, 0.55, 1], front: [0, 0.25, 1], top: [0, 1, 0.001], side: [1, 0.25, 0] };
+// How much of the view the house fills, leaving room for the buttons.
+const VIEW_FILL = 0.75;
+
+// Puts the camera far enough away, looking at the middle of the house,
+// that the whole house fits in the view from the given direction.
+function showWholeHouse(view) {
+    const { width, length } = shownHouse.plot;
+    const height = (lastLevel + 1) * LEVEL_HEIGHT;
+    const center = new THREE.Vector3(width / 2, height / 2, length / 2);
+    const direction = view === "fit"
+        ? camera.position.clone().sub(controls.target)
+        : new THREE.Vector3(...VIEW_DIRECTIONS[view]);
+
+    const corners = [0, width].flatMap(x => [0, height].flatMap(y => [0, length].map(z => new THREE.Vector3(x, y, z))));
+    let distance = Math.hypot(width, length, height) * 2;
+    direction.normalize();
+
+    for (let pass = 0; pass < 4; pass++) {
+        camera.position.copy(center).addScaledVector(direction, distance);
+        camera.lookAt(center);
+        camera.updateMatrixWorld();
+
+        const points = corners.map(corner => corner.clone().project(camera));
+        const [left, right] = [Math.min(...points.map(point => point.x)), Math.max(...points.map(point => point.x))];
+        const [bottom, top] = [Math.min(...points.map(point => point.y)), Math.max(...points.map(point => point.y))];
+        const halfHeight = distance * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+        center.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), (left + right) / 2 * halfHeight * camera.aspect);
+        center.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), (bottom + top) / 2 * halfHeight);
+        distance *= Math.max(right - left, top - bottom) / 2 / VIEW_FILL;
+    }
+
+    camera.position.copy(center).addScaledVector(direction, distance);
+    controls.target.copy(center);
+    controls.update();
+}
+
+for (const button of document.querySelectorAll("[data-view]")) {
+    button.addEventListener("click", () => shownHouse && !walking && showWholeHouse(button.dataset.view));
 }
 
 window.update3DHouse = update3DHouse;

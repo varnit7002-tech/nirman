@@ -38,6 +38,15 @@
             <button class="toggle" id="fullScreenToggle"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#maximize"/></svg> Full screen</button>
         </div>
 
+        <div id="viewControls" role="toolbar" aria-label="Camera">
+            <button data-view="reset" title="Back to the starting view of the whole house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#rotate-ccw"/></svg> Reset view</button>
+            <button data-view="fit" title="Fit the whole house in view without turning the camera" aria-label="Fit the whole house in view without turning the camera"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#scan"/></svg> <span class="view-label">Fit house</span></button>
+            <button data-view="front" title="Look at the front of the house" aria-label="Look at the front of the house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#square"/></svg> <span class="view-label">Front</span></button>
+            <button data-view="top" title="Look straight down on the house" aria-label="Look straight down on the house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#layers-2"/></svg> <span class="view-label">Top</span></button>
+            <button data-view="side" title="Look at the side of the house" aria-label="Look at the side of the house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#panel-left"/></svg> <span class="view-label">Side</span></button>
+            <span class="view-hint">Drag to turn · Right-drag to move · Scroll to zoom</span>
+        </div>
+
         <div id="roomHud" hidden></div>
 
         <div id="touchPad" hidden>
