@@ -79,6 +79,7 @@ let lastLevel = 0;
 let lastHouse = null;
 let builtLevels = [];
 let walkBase = 0;
+let litLevel = 0;
 let stairLayout = { otherHalf: false, otherWay: false };
 
 const material = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
@@ -356,6 +357,7 @@ function walk(delta) {
     }
 
     camera.position.y = walkBase + EYE_HEIGHT;
+    if (Math.round(walkBase / LEVEL_HEIGHT) !== litLevel) update3DHouse(lastHouse, lastSelected, lastLevel);
 }
 
 function floorHeightAt(x, z) {
@@ -818,7 +820,7 @@ function buildLevel(level, index, isTop, hasLevelAbove, selectedRoomId) {
         floor.userData.paint = { target: "floor", roomId: room.id, name: room.name };
 
         if (room.type === "stairs" && hasLevelAbove) addStairs(room, index);
-        if (room.type === "terrace" || (walking ? index !== Math.round(walkBase / LEVEL_HEIGHT) : !isTop)) continue;
+        if (room.type === "terrace" || (walking ? index !== litLevel : !isTop)) continue;
 
         if (isTop) {
             const label = makeLabel(room.name);
@@ -905,6 +907,7 @@ function update3DHouse(realHouse, selectedRoomId = null, levelIndex = 0) {
     builtLevels = levels;
     stairLayout = chooseStairLayout(levels);
     if (!walking) walkBase = shown * LEVEL_HEIGHT;
+    litLevel = Math.round(walkBase / LEVEL_HEIGHT);
     shownHouse = { plot, ...levels[shown] };
 
     houseGroup.scale.set(1, 1, -1);
