@@ -9,13 +9,14 @@ body {
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 10px 16px;
-    border-bottom: 4px solid var(--color-border);
+    padding: 10px 20px;
+    border-bottom: 3px solid var(--color-border);
+    background: var(--color-surface);
 }
 
 #projectBar h1 {
     margin: 0;
-    font-size: 18px;
+    font-size: 20px;
 }
 
 #homeLink {
@@ -25,9 +26,9 @@ body {
 }
 
 #modeBadge {
-    flex: 1;
-    padding: 4px 12px;
-    border-radius: 14px;
+    margin-right: auto;
+    padding: 5px 14px;
+    border-radius: 999px;
     font-size: 13px;
     font-weight: 600;
 }
@@ -84,6 +85,7 @@ body {
     flex-direction: column;
     width: 320px;
     flex-shrink: 0;
+    background: var(--color-surface);
     border-left: 1px solid var(--color-border);
     border-right: 1px solid var(--color-border);
 }
@@ -100,6 +102,8 @@ body {
     position: relative;
     height: calc(100% - 50px);
     border: 1px solid var(--color-border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
     overflow: hidden;
 }
 
@@ -122,11 +126,12 @@ body {
     padding: 10px 16px;
     border: none;
     border-radius: 8px;
-    background: white;
+    background: var(--color-surface);
+    color: var(--color-text);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 1px 2px rgba(17, 21, 28, 0.12), 0 4px 12px rgba(17, 21, 28, 0.08);
 }
 
 #cameraControls button.active {
@@ -267,12 +272,20 @@ body {
 
 .tool-button {
     white-space: nowrap;
-    padding: 6px 10px;
+    padding: 7px 10px;
     border: 1px solid var(--color-border);
     border-radius: 8px;
-    background: white;
+    background: var(--color-surface);
+    color: var(--color-text);
     font-size: 13px;
+    font-weight: 500;
     cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.tool-button:hover:not(:disabled, .active) {
+    border-color: var(--color-accent);
+    background: var(--color-surface-soft);
 }
 
 .tool-button.active {
@@ -340,8 +353,8 @@ body {
     padding: 12px 16px;
     border: 1px solid var(--color-border);
     border-radius: 12px;
-    background: white;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    background: var(--color-surface);
+    box-shadow: 0 16px 40px rgba(17, 21, 28, 0.16);
 }
 
 .rules-panel-top {
