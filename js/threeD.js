@@ -12,6 +12,12 @@ const DOOR_HEIGHT = 7;
 const EYE_HEIGHT = 5.25;
 const PARAPET_HEIGHT = 3.5;
 const STEP_UP = 1.5;
+const STAIR_STEPS = 16;
+const STEP_RISE = LEVEL_HEIGHT / STAIR_STEPS;
+// A door onto a flight is usable if the step there can be walked onto
+// from the floor, or if it is within a few steps of the landing.
+const ENTER_STEP = STEP_UP - STEP_RISE;
+const LANDING_REACH = 4 * STEP_RISE;
 const PLAYER_RADIUS = 0.3;
 const WALK_SPEED = 9.5;
 const RUN_SPEED = 17;
@@ -73,6 +79,7 @@ let lastLevel = 0;
 let lastHouse = null;
 let builtLevels = [];
 let walkBase = 0;
+let stairLayout = { otherHalf: false, otherWay: false };
 
 const material = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
 
@@ -312,7 +319,8 @@ function canMoveTo(x, z) {
         if (mesh.userData.openDoor) return false;
 
         const box = mesh.userData.box ||= new THREE.Box3().setFromObject(mesh);
-        if (box.max.y <= walkBase + (mesh.userData.step ? STEP_UP : 0.1) || box.min.y >= walkBase + EYE_HEIGHT + 0.3) return false;
+        const climbable = mesh.userData.step || mesh.userData.underUpperFloor;
+        if (box.max.y <= walkBase + (climbable ? STEP_UP : 0.1) || box.min.y >= walkBase + EYE_HEIGHT + 0.3) return false;
 
         const dx = x - THREE.MathUtils.clamp(x, box.min.x, box.max.x);
         const dz = z - THREE.MathUtils.clamp(z, box.min.z, box.max.z);
@@ -598,9 +606,12 @@ function addWallPiece(wall, start, end, bottom, top, pieceMaterial = wallMateria
     if (pieceMaterial !== wallMaterial) {
         collisionMeshes.push(slab(thickness, 0, pieceMaterial));
     } else {
+        // The top of a full-height wall is just under the floor above, so
+        // someone on the stairs can step over it onto that floor.
         for (const [room, side] of [[sideA, -1], [sideB, 1]]) {
             const face = slab(thickness / 2, side * thickness / 4, paint(room ? room.wallColor || WALL_COLOR : currentHouse.plot.exteriorColor || OUTSIDE_COLOR), room ? thickness / 2 : thickness);
             face.userData.paint = room ? { target: "wall", roomId: room.id, name: room.name } : { target: "exterior" };
+            face.userData.underUpperFloor = top === WALL_HEIGHT;
             collisionMeshes.push(face);
         }
     }
@@ -692,14 +703,15 @@ function addWall(wall, house) {
     addWallPiece(wall, current, wall.end, 0, WALL_HEIGHT);
 }
 
-function flight(room, index) {
+function flight(room, index, layout = stairLayout) {
     const alongY = room.length >= room.width;
     const even = index % 2 === 0;
+    const lowHalf = even !== layout.otherHalf;
     const half = (alongY ? room.width : room.length) / 2;
     const rect = alongY
-        ? { x: even ? room.x : room.x + half, y: room.y, width: half, length: room.length }
-        : { x: room.x, y: even ? room.y : room.y + half, width: room.width, length: half };
-    return { ...rect, alongY, up: even };
+        ? { x: lowHalf ? room.x : room.x + half, y: room.y, width: half, length: room.length }
+        : { x: room.x, y: lowHalf ? room.y : room.y + half, width: room.width, length: half };
+    return { ...rect, alongY, up: even !== layout.otherWay };
 }
 
 function heightOnFlight(part, x, y) {
@@ -709,16 +721,77 @@ function heightOnFlight(part, x, y) {
     return share > 0.94 ? 1 : share < 0.06 ? 0 : share;
 }
 
+const inside = (rect, x, y) => x > rect.x && x < rect.x + rect.width && y > rect.y && y < rect.y + rect.length;
+
+function stairsHeightAt(levels, index, x, y, layout) {
+    const stairs = levels[index].rooms.find(room => room.type === "stairs");
+    if (stairs && index < levels.length - 1 && inside(flight(stairs, index, layout), x, y)) {
+        return heightOnFlight(flight(stairs, index, layout), x, y) * LEVEL_HEIGHT;
+    }
+
+    const below = index > 0 && levels[index - 1].rooms.find(room => room.type === "stairs");
+    if (below && inside(flight(below, index - 1, layout), x, y)) {
+        return (heightOnFlight(flight(below, index - 1, layout), x, y) - 1) * LEVEL_HEIGHT;
+    }
+
+    return 0;
+}
+
+function doorsIntoStairs(level) {
+    const stairs = level.rooms.find(room => room.type === "stairs");
+    if (!stairs) return [];
+
+    return (level.doors || []).flatMap(door => {
+        const room = level.rooms.find(item => item.id === door.roomId);
+        if (!room) return [];
+
+        const { horizontal, coordinate, start, end } = getPositionOnWall(door, room);
+        const [low, high] = horizontal ? [stairs.x, stairs.x + stairs.width] : [stairs.y, stairs.y + stairs.length];
+        const [near, far] = horizontal ? [stairs.y, stairs.y + stairs.length] : [stairs.x, stairs.x + stairs.width];
+        const from = Math.max(start, low) + PLAYER_RADIUS;
+        const to = Math.min(end, high) - PLAYER_RADIUS;
+        if (to <= from) return [];
+        if (Math.abs(coordinate - near) > EPSILON && Math.abs(coordinate - far) > EPSILON) return [];
+
+        const across = Math.abs(coordinate - near) <= EPSILON ? near + 0.5 : far - 0.5;
+        const spots = [];
+        for (let along = from; along <= to + EPSILON; along += 0.25) spots.push(horizontal ? { x: along, y: across } : { x: across, y: along });
+        return [spots];
+    });
+}
+
+function doorOntoStairsWorks(levels, index, spots, layout) {
+    return spots.some(spot => {
+        const height = stairsHeightAt(levels, index, spot.x, spot.y, layout);
+        return height > -STEP_UP && height < (index === 0 ? ENTER_STEP : LANDING_REACH);
+    });
+}
+
+// Builds the flights in the half of the stairs room, and in the direction,
+// that let the doors into the stairs open onto a floor, a low step or the
+// landing, so nobody walks into the side of a flight. A floor that can't
+// be reached cuts off every floor above it, so floors count from the bottom.
+function chooseStairLayout(levels) {
+    const layouts = [false, true].flatMap(otherHalf => [false, true].map(otherWay => ({ otherHalf, otherWay })));
+    const score = layout => {
+        const working = levels.map((level, index) => doorsIntoStairs(level).map(spots => doorOntoStairsWorks(levels, index, spots, layout)));
+        const reachable = working.findIndex(doors => doors.length > 0 && !doors.some(Boolean));
+        return [reachable === -1 ? levels.length : reachable, working.flat().filter(Boolean).length];
+    };
+    const better = (a, b) => a[0] - b[0] || a[1] - b[1];
+    const scores = layouts.map(score);
+    const best = scores.reduce((bestIndex, candidate, index) => better(candidate, scores[bestIndex]) > 0 ? index : bestIndex, 0);
+    return layouts[best];
+}
+
 function addStairs(room, index) {
     const part = flight(room, index);
     const run = (part.alongY ? part.length : part.width) - 0.6;
-    const steps = 16;
-    const tread = run / steps;
-    const rise = LEVEL_HEIGHT / steps;
+    const tread = run / STAIR_STEPS;
     const stepMaterial = material("#b9a58a");
 
-    for (let k = 0; k < steps; k++) {
-        const height = (k + 1) * rise;
+    for (let k = 0; k < STAIR_STEPS; k++) {
+        const height = (k + 1) * STEP_RISE;
         const along = part.up ? 0.3 + (k + 0.5) * tread : run + 0.3 - (k + 0.5) * tread;
 
         const step = part.alongY
@@ -830,6 +903,7 @@ function update3DHouse(realHouse, selectedRoomId = null, levelIndex = 0) {
     lastLevel = shown;
     lastHouse = realHouse;
     builtLevels = levels;
+    stairLayout = chooseStairLayout(levels);
     if (!walking) walkBase = shown * LEVEL_HEIGHT;
     shownHouse = { plot, ...levels[shown] };
 
