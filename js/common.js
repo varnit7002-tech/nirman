@@ -266,13 +266,13 @@ async function requireUser(role) {
 
     if (user && user.role && user.username && (!role || user.role === role)) return user;
 
-    location.href = user ? "role.html" : "index.html";
+    location.href = user ? "role.html" : "login.html";
     throw new Error("Not logged in with the right role, leaving this page");
 }
 
 async function logOut() {
     await cloud.signOut();
-    location.href = "index.html";
+    location.href = "login.html";
 }
 
 function addMessage(projectId, from, name, text) {

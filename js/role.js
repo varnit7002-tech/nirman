@@ -2,7 +2,7 @@ const usernameInput = document.getElementById("usernameInput");
 const usernameMessage = document.getElementById("usernameMessage");
 
 cloudReady.then(() => {
-    if (!cloud.user) location.href = "index.html";
+    if (!cloud.user) location.href = "login.html";
     else document.getElementById("usernameForm").hidden = !!cloud.user.username;
 });
 
