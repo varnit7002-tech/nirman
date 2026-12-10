@@ -1,50 +1,230 @@
-.welcome {
-    max-width: 420px;
-    margin: 12vh auto 0;
-    padding: 0 16px;
-    text-align: center;
+.auth-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 100vh;
 }
 
-.welcome h1 {
-    font-size: 44px;
-    margin-bottom: 32px;
+.auth-art {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px;
+    padding: 40px;
+    overflow: hidden;
+    background: var(--color-text);
+    color: var(--color-background);
 }
 
-.welcome .button {
+.auth-brand {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--color-background);
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.auth-brand .brand-mark {
+    border-color: var(--color-background);
+}
+
+.auth-picture {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    padding: 14px;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.7;
+}
+
+.auth-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(17, 21, 28, 0.55) 0%, rgba(17, 21, 28, 0.1) 40%, rgba(17, 21, 28, 0.85) 100%);
+}
+
+.auth-welcome {
+    position: relative;
+    z-index: 1;
+    max-width: 440px;
+}
+
+.auth-welcome h2 {
+    margin: 0 0 12px;
+    font-size: 36px;
+    line-height: 1.15;
+}
+
+.auth-welcome p {
+    margin: 0;
+    color: var(--color-card);
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+.auth-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+}
+
+.auth-box {
+    width: min(420px, 100%);
+}
+
+.auth-box h1 {
+    margin: 0;
+    font-size: 36px;
+}
+
+#authSubtitle {
+    margin: 8px 0 28px;
+    font-size: 15px;
+}
+
+.google-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px;
+}
+
+.google-button svg {
+    width: 18px;
+    height: 18px;
 }
 
 .or-line {
-    margin: 20px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 22px 0;
     color: var(--color-text-muted);
+    font-size: 13px;
 }
 
-#loginForm {
-    text-align: left;
+.or-line::before,
+.or-line::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-border);
+}
+
+.field-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
 }
 
 .forgot-password {
-    display: block;
-    margin: -8px 0 14px auto;
-    color: var(--color-primary);
-    font-size: 14px;
+    padding: 0;
+    color: var(--color-primary-dark);
+    font-size: 13px;
 }
 
-.login-buttons {
-    display: flex;
-    gap: 12px;
+.password-box {
+    position: relative;
+    display: block;
+}
+
+.password-box input {
+    padding-right: 64px;
+}
+
+.show-password {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--color-primary-dark);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.show-password:hover {
+    background: var(--color-surface-soft);
+}
+
+.submit-button {
+    width: 100%;
+    margin-top: 4px;
+    padding: 13px;
 }
 
 .keep-login {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: 16px;
     font-size: 14px;
 }
 
-.keep-login + .hint {
+.keep-login-hint {
     margin: 2px 0 0 24px;
     font-size: 12px;
+}
+
+.login-message {
+    min-height: 20px;
+    margin: 12px 0 0;
+    color: var(--color-text);
+    font-size: 14px;
+}
+
+.switch-mode {
+    margin: 24px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 14px;
+    text-align: center;
+}
+
+.switch-mode a {
+    color: var(--color-primary-dark);
+    font-weight: 600;
+}
+
+[data-mode="login"] .signup-only,
+[data-mode="signup"] .login-only {
+    display: none;
+}
+
+@media (max-width: 860px) {
+    .auth-page {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-art {
+        min-height: 200px;
+        padding: 24px;
+    }
+
+    .auth-welcome h2 {
+        font-size: 24px;
+    }
+
+    .auth-welcome p {
+        display: none;
+    }
+
+    .auth-panel {
+        align-items: flex-start;
+        padding: 32px 20px 48px;
+    }
 }

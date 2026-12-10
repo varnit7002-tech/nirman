@@ -69,21 +69,6 @@ main h2 {
     text-decoration: none;
 }
 
-.brand-mark {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: 2px solid var(--color-text);
-    border-radius: 50%;
-    background: var(--color-surface);
-}
-
-.brand-mark img {
-    width: 58%;
-}
-
 .nav-links {
     display: flex;
     align-items: center;

@@ -74,6 +74,11 @@
     transform: translateY(-2px);
 }
 
+.role-card.suggested {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px var(--color-primary-soft), var(--shadow);
+}
+
 .role-icon {
     width: 52px;
     height: 52px;
