@@ -23,6 +23,13 @@
         <h1 id="projectName">NIRMAN</h1>
         <span id="modeBadge"></span>
         <span class="hint" id="userLabel"></span>
+        <details class="project-menu" id="projectMenu">
+            <summary class="tool-button" title="Project actions" aria-label="Project actions"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#ellipsis-vertical"/></svg></summary>
+            <div class="menu-list">
+                <button class="tool-button" id="resetBuildingButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#rotate-ccw"/></svg> Reset building</button>
+                <button class="tool-button danger" id="deleteProjectButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#trash-2"/></svg> Delete project</button>
+            </div>
+        </details>
     </header>
 
     <nav id="panelTabs">

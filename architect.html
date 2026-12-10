@@ -143,7 +143,15 @@
                 <h2 id="chatTitle"></h2>
                 <span class="hint" id="chatSubtitle"></span>
             </div>
-            <button class="button" id="openProjectButton">Open project</button>
+            <div class="chat-header-actions">
+                <button class="button" id="openProjectButton">Open project</button>
+                <details class="project-menu" id="projectMenu">
+                    <summary class="button button-light" title="Project actions" aria-label="Project actions"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#ellipsis-vertical"/></svg></summary>
+                    <div class="menu-list">
+                        <button class="button button-light danger" id="deleteProjectButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#trash-2"/></svg> Delete project</button>
+                    </div>
+                </details>
+            </div>
         </div>
 
         <div class="messages" id="messageList"

@@ -415,6 +415,22 @@ body {
         flex-basis: 100%;
     }
 
+    #projectBar #userLabel {
+        max-width: 35%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #projectBar h1 {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 17px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     #panelTabs {
         display: flex;
         border-bottom: 1px solid var(--color-border);

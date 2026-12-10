@@ -81,6 +81,30 @@ function withIcon(element, name) {
     return element;
 }
 
+// Asks before a permanent action. Resolves to true if the person confirms.
+function confirmDialog({ title, text, confirmLabel, danger = false }) {
+    const dialog = makeElement("dialog", "confirm-dialog");
+    const cancel = makeElement("button", "button button-light", "Cancel");
+    const confirmButton = makeElement("button", danger ? "button button-danger" : "button", confirmLabel);
+    const buttons = makeElement("div", "confirm-buttons");
+
+    cancel.value = "cancel";
+    confirmButton.value = "confirm";
+    buttons.append(cancel, confirmButton);
+    const form = makeElement("form");
+    form.method = "dialog";
+    form.append(makeElement("h2", "", title), makeElement("p", "", text), buttons);
+    dialog.append(form);
+    document.body.append(dialog);
+    dialog.showModal();
+    cancel.focus();
+
+    return new Promise(resolve => dialog.addEventListener("close", () => {
+        resolve(dialog.returnValue === "confirm");
+        dialog.remove();
+    }));
+}
+
 function makeButton(label, className, onClick) {
     const button = makeElement("button", className, label);
     button.addEventListener("click", onClick);

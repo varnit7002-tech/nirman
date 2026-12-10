@@ -28,7 +28,10 @@ function showTopBar() {
         document.getElementById("projectName").textContent = `${project.name} · ${project.location}`;
         modeBadge.replaceChildren(icon("users"), ` Shared project with ${partner}: everyone in this project sees every change`);
         chatInput.placeholder = "Message (say \"Nirman\" to ask it)";
+        document.getElementById("deleteProjectButton").hidden = user.role !== "architect";
+        document.getElementById("resetBuildingButton").hidden = !openHouse.design;
     } else {
+        document.getElementById("deleteProjectButton").hidden = true;
         document.body.classList.add("solo-mode");
         document.getElementById("projectName").textContent = openHouse.design.name;
         modeBadge.replaceChildren(icon("user"), " Just exploring on your own: only you see these changes");
@@ -349,11 +352,6 @@ function showNoPlan() {
 
     const noPlanText = document.getElementById("noPlanText");
 
-    if (user.role !== "architect") {
-        noPlanText.textContent = `${project.architectName} has not added a plan yet. You can already chat here.`;
-        return;
-    }
-
     noPlanText.textContent = "Pick a starting plan for this project:";
 
     const custom = makeCustomDesign(Number(project.plotWidth), Number(project.plotLength), Number(project.bedrooms));
@@ -383,10 +381,11 @@ function startChat() {
         if (!openHouse.design) showNoPlan();
 
         cloud.watchDoc(`projects/${project.id}`, data => {
-            if (!openHouse.design && data.designId) return location.reload();
+            if (!data) return leaveDeletedProject();
+            if (Boolean(openHouse.design) !== Boolean(data.designId)) return location.reload();
             showChat(data.messages);
             markProjectSeen({ id: project.id, ...data });
-        });
+        }, leaveDeletedProject);
     } else {
         cloud.watchDoc(openHouse.path, data => showChat(data?.chat));
 
@@ -397,6 +396,62 @@ function startChat() {
         });
     }
 }
+
+function leaveDeletedProject() {
+    showToast(`${project.architectName} deleted this project.`);
+    setTimeout(() => location.href = homePageFor(user), 2500);
+}
+
+async function resetBuilding() {
+    document.getElementById("projectMenu").open = false;
+    const confirmed = await confirmDialog(project ? {
+        title: "Reset the building?",
+        text: "This removes the whole house from this project: every floor, room, door, window and piece of furniture, and its change history. " +
+            "The project, its members and the chat stay, and you can pick a new starting plan. This can't be undone.",
+        confirmLabel: "Reset building",
+        danger: true
+    } : {
+        title: "Start this house again?",
+        text: `This throws away all your changes and puts the house back to the ready-made "${openHouse.design.name}". This can't be undone.`,
+        confirmLabel: "Start again",
+        danger: true
+    });
+    if (!confirmed) return;
+
+    clearTimeout(saveTimer);
+    try {
+        if (project) {
+            await cloud.resetProjectPlan(project.id, newMessage("nirman", "Nirman", `${user.name} reset the building. Pick a new starting plan to design the house again.`));
+        } else {
+            await cloud.replaceFields(openHouse.path, { house: null, history: [] });
+        }
+        location.reload();
+    } catch (error) {
+        showToast(`The building could not be reset: ${error.message}`);
+    }
+}
+
+async function deleteProject() {
+    document.getElementById("projectMenu").open = false;
+    const confirmed = await confirmDialog({
+        title: `Delete "${project.name}"?`,
+        text: `This permanently deletes the project for you and ${project.dreamerName}: the house, its change history and the whole chat. This can't be undone.`,
+        confirmLabel: "Delete project",
+        danger: true
+    });
+    if (!confirmed) return;
+
+    clearTimeout(saveTimer);
+    try {
+        await cloud.deleteProject(project.id);
+        location.href = homePageFor(user);
+    } catch (error) {
+        showToast(`The project could not be deleted: ${error.message}`);
+    }
+}
+
+document.getElementById("resetBuildingButton").addEventListener("click", resetBuilding);
+document.getElementById("deleteProjectButton").addEventListener("click", deleteProject);
 
 document.getElementById("chatForm").addEventListener("submit", event => {
     event.preventDefault();
