@@ -127,6 +127,37 @@ function showToast(text) {
     setTimeout(() => toast.remove(), 6000);
 }
 
+// Moves the bars with the microphone's loudness. Resolves to a function
+// that stops listening, or to null if the microphone can't be used.
+async function showMicLevels(bars) {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const audio = new AudioContext();
+        const analyser = audio.createAnalyser();
+        analyser.fftSize = 64;
+        audio.createMediaStreamSource(stream).connect(analyser);
+        const levels = new Uint8Array(analyser.frequencyBinCount);
+        let running = true;
+
+        const draw = () => {
+            if (!running) return;
+            analyser.getByteFrequencyData(levels);
+            bars.forEach((bar, i) => bar.style.height = `${4 + levels[i * 3 + 2] / 255 * 18}px`);
+            requestAnimationFrame(draw);
+        };
+        draw();
+
+        return () => {
+            running = false;
+            stream.getTracks().forEach(track => track.stop());
+            audio.close();
+        };
+    } catch (error) {
+        if (error.name === "NotAllowedError") showToast(BLOCKED_MIC);
+        return null;
+    }
+}
+
 function setupVoice(form, input) {
     const mic = makeElement("button", "button button-light mic-button");
     const cancel = makeButton("", "button button-light voice-cancel", () => stop(true));
@@ -153,32 +184,14 @@ function setupVoice(form, input) {
     mic.title = "Speak instead of typing";
 
     let recognition = null;
-    let stream = null;
-    let audio = null;
+    let stopLevels = null;
     let before = "";
 
     async function showLevels() {
-        try {
-            const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            if (!recognition) return micStream.getTracks().forEach(track => track.stop());
-
-            stream = micStream;
-            audio = new AudioContext();
-            const analyser = audio.createAnalyser();
-            analyser.fftSize = 64;
-            audio.createMediaStreamSource(stream).connect(analyser);
-            const levels = new Uint8Array(analyser.frequencyBinCount);
-
-            const draw = () => {
-                if (!stream) return;
-                analyser.getByteFrequencyData(levels);
-                bars.forEach((bar, i) => bar.style.height = `${4 + levels[i * 3 + 2] / 255 * 18}px`);
-                requestAnimationFrame(draw);
-            };
-            draw();
-        } catch (error) {
-            if (error.name === "NotAllowedError") showToast(BLOCKED_MIC);
-        }
+        const listening = recognition;
+        const stopMic = await showMicLevels(bars);
+        if (recognition === listening) stopLevels = stopMic;
+        else stopMic?.();
     }
 
     function start() {
@@ -222,10 +235,8 @@ function setupVoice(form, input) {
 
         if (cancelled) input.value = before.trim();
 
-        stream?.getTracks().forEach(track => track.stop());
-        stream = null;
-        audio?.close();
-        audio = null;
+        stopLevels?.();
+        stopLevels = null;
 
         form.classList.remove("listening");
         cancel.hidden = true;
