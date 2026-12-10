@@ -715,3 +715,142 @@ body {
         display: none;
     }
 }
+
+.voice-dialog {
+    width: min(420px, calc(100vw - 32px));
+    padding: 32px 28px 26px;
+    border: none;
+    border-radius: 18px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(17, 21, 28, 0.3);
+}
+
+.voice-dialog::backdrop {
+    background: rgba(17, 21, 28, 0.5);
+}
+
+.voice-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 6px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.voice-close:hover {
+    background: var(--color-surface-soft);
+}
+
+.voice-orb {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.voice-orb .nirman-logo {
+    width: 88px;
+    height: 88px;
+    cursor: default;
+}
+
+.voice-orb .nirman-logo:hover {
+    transform: none;
+}
+
+.voice-dialog[data-state="listening"] .nirman-logo {
+    animation: voice-pulse 1.6s ease-out infinite;
+}
+
+.voice-dialog[data-state="thinking"] .nirman-logo {
+    animation: voice-spin 1.2s linear infinite;
+}
+
+@keyframes voice-pulse {
+    from {
+        box-shadow: 0 0 0 0 rgba(181, 66, 44, 0.45);
+    }
+
+    to {
+        box-shadow: 0 0 0 22px rgba(181, 66, 44, 0);
+    }
+}
+
+@keyframes voice-spin {
+    50% {
+        transform: scale(0.92);
+        opacity: 0.7;
+    }
+}
+
+.voice-dialog .voice-bars {
+    display: flex;
+    visibility: hidden;
+}
+
+.voice-dialog .voice-bars span {
+    background: var(--color-danger);
+}
+
+.voice-dialog[data-state="listening"] .voice-bars {
+    visibility: visible;
+}
+
+.voice-dialog h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.voice-heard {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.voice-heard:empty {
+    display: none;
+}
+
+.voice-reply {
+    max-height: 180px;
+    margin: 0 0 20px;
+    overflow-y: auto;
+    color: var(--color-text-muted);
+    line-height: 1.55;
+    white-space: pre-line;
+}
+
+.voice-dialog[data-state="reply"] .voice-reply {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--color-surface-soft);
+    color: var(--color-text);
+    text-align: left;
+}
+
+.voice-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.voice-actions .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .voice-dialog .nirman-logo {
+        animation: none !important;
+    }
+}

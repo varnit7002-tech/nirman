@@ -109,13 +109,28 @@
         </div>
 
         <div id="chatPanel">
-            <button class="nirman-logo" id="nirmanLogo" title="Tap to ask Nirman" aria-label="Ask Nirman">N</button>
+            <button class="nirman-logo" id="nirmanLogo" title="Talk to Nirman" aria-label="Talk to Nirman">N</button>
             <div class="messages" id="messageList"></div>
             <form class="chat-form" id="chatForm">
                 <input id="chatInput" autocomplete="off">
                 <button class="button" type="submit">Send</button>
             </form>
         </div>
+
+        <dialog class="voice-dialog" id="voiceDialog" aria-labelledby="voiceStatus">
+            <button class="voice-close" id="voiceClose" title="Close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#x"/></svg></button>
+            <div class="voice-orb">
+                <span class="nirman-logo" aria-hidden="true">N</span>
+                <span class="voice-bars" id="voiceBars"><span></span><span></span><span></span><span></span><span></span></span>
+            </div>
+            <h2 id="voiceStatus"></h2>
+            <p class="voice-heard" id="voiceHeard"></p>
+            <p class="voice-reply" id="voiceReply"></p>
+            <div class="voice-actions">
+                <button class="button button-light" id="voiceTypeButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#message-square"/></svg> Type instead</button>
+                <button class="button" id="voiceMainButton"></button>
+            </div>
+        </dialog>
 
         <div id="threeDPanel">
             <h2>3D House View</h2>

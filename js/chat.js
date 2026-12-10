@@ -49,6 +49,7 @@ const WALLS = { any: ["right", "left", "top", "bottom"], width: ["right", "left"
 function nirmanSays(text) {
     sendChatMessage("nirman", "Nirman", text);
     speak(text);
+    return text;
 }
 
 function showChat(messages) {
@@ -62,14 +63,16 @@ async function answer(text) {
     const logo = document.getElementById("nirmanLogo");
     logo.classList.add("thinking");
 
+    let reply;
     try {
-        nirmanSays(runAIPlan(await cloud.askAI(projectPrompt(text))));
+        reply = nirmanSays(runAIPlan(await cloud.askAI(projectPrompt(text))));
     } catch (error) {
         console.warn("AI not available, using fixed sentences:", error.message);
-        nirmanSays(answerWithFixedSentences(text));
+        reply = nirmanSays(answerWithFixedSentences(text));
     }
 
     logo.classList.remove("thinking");
+    return reply;
 }
 
 function projectPrompt(text) {
@@ -476,10 +479,113 @@ for (const tab of document.querySelectorAll("#panelTabs button")) {
     });
 }
 
-document.getElementById("nirmanLogo").addEventListener("click", () => {
-    if (project && !chatInput.value.toLowerCase().startsWith("nirman")) {
-        chatInput.value = "Nirman, " + chatInput.value;
+const voiceDialog = document.getElementById("voiceDialog");
+const voiceMainButton = document.getElementById("voiceMainButton");
+let voiceRecognition = null;
+let stopVoiceLevels = null;
+
+function showVoiceState(state, { status, heard = "", reply = "", button = "" }) {
+    voiceDialog.dataset.state = state;
+    document.getElementById("voiceStatus").textContent = status;
+    document.getElementById("voiceHeard").textContent = heard && `“${heard}”`;
+    document.getElementById("voiceReply").textContent = reply;
+    voiceMainButton.textContent = button;
+    voiceMainButton.hidden = !button;
+}
+
+function stopVoiceListening() {
+    if (voiceRecognition) {
+        voiceRecognition.onend = null;
+        voiceRecognition.onresult = null;
+        voiceRecognition.onerror = null;
+        voiceRecognition.abort();
+        voiceRecognition = null;
+    }
+    stopVoiceLevels?.();
+    stopVoiceLevels = null;
+}
+
+async function askNirmanByVoice(text) {
+    stopVoiceListening();
+    showVoiceState("thinking", { status: "Nirman is thinking…", heard: text });
+
+    const question = project && !/\bnirman\b/i.test(text) ? `Nirman, ${text}` : text;
+    sendChatMessage(user.role, user.name, question);
+    const reply = await answer(question);
+
+    if (voiceDialog.open) showVoiceState("reply", { status: "Nirman says", heard: text, reply, button: "Ask again" });
+}
+
+function startVoiceListening() {
+    stopVoiceListening();
+
+    if (!SpeechRecognition) {
+        showVoiceState("error", {
+            status: "Voice isn't available in this browser",
+            reply: "Talking to Nirman works in Chrome, Edge and Safari. You can still type to Nirman in the chat."
+        });
+        return;
     }
 
+    const recognition = new SpeechRecognition();
+    let spoken = "";
+    recognition.lang = "en-IN";
+    recognition.interimResults = true;
+
+    recognition.onresult = event => {
+        spoken = [...event.results].map(result => result[0].transcript).join("");
+        showVoiceState("listening", { status: "Listening…", heard: spoken, button: "Done" });
+    };
+    recognition.onerror = event => {
+        stopVoiceListening();
+        showVoiceState("error", {
+            status: event.error === "no-speech" ? "I didn't hear anything" : "Voice isn't working",
+            reply: VOICE_ERRORS[event.error] || `Voice stopped because of an error (${event.error}). You can type to Nirman in the chat.`,
+            button: "Try again"
+        });
+    };
+    recognition.onend = () => {
+        voiceRecognition = null;
+        if (spoken.trim()) askNirmanByVoice(spoken.trim());
+        else showNothingHeard();
+    };
+
+    voiceRecognition = recognition;
+    recognition.start();
+    showVoiceState("listening", { status: "Listening…", reply: "Ask anything, like “make the kitchen bigger”.", button: "Done" });
+    showMicLevels(document.querySelectorAll("#voiceBars span")).then(stop => {
+        if (voiceRecognition === recognition) stopVoiceLevels = stop;
+        else stop?.();
+    });
+}
+
+function showNothingHeard() {
+    stopVoiceListening();
+    showVoiceState("error", { status: "I didn't hear anything", reply: VOICE_ERRORS["no-speech"], button: "Try again" });
+}
+
+function closeVoice() {
+    stopVoiceListening();
+    window.speechSynthesis?.cancel();
+    voiceDialog.close();
+}
+
+document.getElementById("nirmanLogo").addEventListener("click", () => {
+    voiceDialog.showModal();
+    startVoiceListening();
+});
+
+voiceMainButton.addEventListener("click", () => {
+    if (voiceDialog.dataset.state === "listening") voiceRecognition?.stop();
+    else startVoiceListening();
+});
+
+document.getElementById("voiceTypeButton").addEventListener("click", () => {
+    closeVoice();
+    document.querySelector("#panelTabs [data-show=chat]")?.click();
+    if (project && !/^nirman/i.test(chatInput.value)) chatInput.value = `Nirman, ${chatInput.value}`;
     chatInput.focus();
 });
+
+document.getElementById("voiceClose").addEventListener("click", closeVoice);
+voiceDialog.addEventListener("cancel", stopVoiceListening);
