@@ -183,7 +183,7 @@ function showDesignCards() {
 
     const grid = document.getElementById("designGrid");
     grid.replaceChildren(...conversation.designIds.map(id =>
-        makeDesignCard(findDesign(id), "🚶 Walk through", () => location.href = `walk.html?design=${id}`)));
+        makeDesignCard(findDesign(id), "Walk through", () => location.href = `walk.html?design=${id}`)));
 }
 
 async function answerRequest(project, accepted) {

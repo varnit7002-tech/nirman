@@ -26,12 +26,12 @@ function showTopBar() {
 
         document.body.classList.add("shared-mode");
         document.getElementById("projectName").textContent = `${project.name} · ${project.location}`;
-        modeBadge.textContent = `🤝 Shared project with ${partner}: everyone in this project sees every change`;
+        modeBadge.replaceChildren(icon("users"), ` Shared project with ${partner}: everyone in this project sees every change`);
         chatInput.placeholder = "Message (say \"Nirman\" to ask it)";
     } else {
         document.body.classList.add("solo-mode");
         document.getElementById("projectName").textContent = openHouse.design.name;
-        modeBadge.textContent = "🧪 Just exploring on your own: only you see these changes";
+        modeBadge.replaceChildren(icon("user"), " Just exploring on your own: only you see these changes");
         chatInput.placeholder = "Ask Nirman";
     }
 }
@@ -159,7 +159,7 @@ function runAIPlan(plan) {
 
 function rulesText() {
     return getRuleGroups().map(([group, results]) =>
-        `${group}:\n${results.map(result => `${ruleIcon(result)} ${result.text}`).join("\n")}`).join("\n\n");
+        `${group}:\n${results.map(result => `${ruleWord(result)}: ${result.text}`).join("\n")}`).join("\n\n");
 }
 
 function historyText() {
@@ -292,7 +292,7 @@ function findRoomInText(words) {
 }
 
 function resizeRoom(room, amount, walls) {
-    if (room.locked) return `🔒 ${room.name} is locked by the architect, so I can't change it.`;
+    if (room.locked) return `${room.name} is locked by the architect, so I can't change it.`;
 
     let best = null;
 
@@ -323,7 +323,7 @@ function resizeRoom(room, amount, walls) {
     saveHouse();
 
     const partly = Math.abs(best.movement) < Math.abs(amount) - EPSILON ? " That is as far as the rules allow." : "";
-    const warnings = getRulesResults().filter(result => !result.ok).map(result => `\n⚠️ ${result.text}`).join("");
+    const warnings = getRulesResults().filter(result => !result.ok).map(result => `\nNote: ${result.text}`).join("");
 
     return `Done! ${changes.join("; ")}.${partly} The 2D plan and the 3D house are updated.${warnings}`;
 }

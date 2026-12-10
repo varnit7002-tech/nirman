@@ -172,13 +172,24 @@ function getRulesResults() {
     return getRuleGroups().flatMap(([, results]) => results);
 }
 
-const ruleIcon = result => result.skipped ? "➖" : result.info ? "💰" : result.tip ? (result.good ? "🌟" : "💡") : result.ok ? "✅" : "⚠️";
+const RULE_KINDS = {
+    skipped: { icon: "minus", word: "Not checked" },
+    info: { icon: "indian-rupee", word: "Cost" },
+    good: { icon: "star", word: "Good" },
+    tip: { icon: "lightbulb", word: "Tip" },
+    ok: { icon: "circle-check", word: "OK" },
+    problem: { icon: "triangle-alert", word: "Look at" }
+};
+
+const ruleKind = result => result.skipped ? "skipped" : result.info ? "info" : result.tip ? (result.good ? "good" : "tip") : result.ok ? "ok" : "problem";
+const ruleIcon = result => RULE_KINDS[ruleKind(result)].icon;
+const ruleWord = result => RULE_KINDS[ruleKind(result)].word;
 
 function updateRulesBadge() {
     const problems = getRulesResults().filter(result => !result.ok).length;
     const button = document.getElementById("rulesButton");
 
-    button.textContent = problems ? `⚠️ Planning checks: ${problems} to look at` : "✅ Planning checks";
+    button.replaceChildren(icon(problems ? "triangle-alert" : "circle-check"), problems ? ` Planning checks: ${problems} to look at` : " Planning checks");
     button.classList.toggle("has-problems", problems > 0);
     document.getElementById("costLabel").textContent = costResult().text.split(" (")[0];
 
@@ -191,7 +202,7 @@ function showRulesPanel() {
 
     for (const [group, results] of getRuleGroups()) {
         list.appendChild(makeElement("h4", "", group));
-        for (const result of results) list.appendChild(makeElement("div", result.ok ? "rule" : "rule rule-problem", `${ruleIcon(result)} ${result.text}`));
+        for (const result of results) list.appendChild(withIcon(makeElement("div", `rule rule-${ruleKind(result)}`, result.text), ruleIcon(result)));
     }
 
     document.getElementById("facingSelect").value = house.plot.facing || "North";

@@ -48,7 +48,7 @@ function showCreateForm(dreamer) {
     }
 
     const designSelect = document.getElementById("designSelect");
-    designSelect.add(new Option("✨ Let Nirman design it from the plot size and bedrooms above", "generate"));
+    designSelect.add(new Option("Let Nirman design it from the plot size and bedrooms above", "generate"));
 
     for (const design of DESIGNS) {
         designSelect.add(new Option(`${design.name}: ${design.plotWidth} × ${design.plotLength} ft, ${design.bedrooms} bedroom(s)`, design.id));

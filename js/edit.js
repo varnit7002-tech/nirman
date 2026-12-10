@@ -7,7 +7,7 @@ const ON_PHONE = matchMedia("(pointer: coarse)").matches;
 const TAP = ON_PHONE ? "Tap" : "Click";
 const TOOL_HINTS = {
     select: ON_PHONE
-        ? "Drag a wall or a corner with your finger to resize. Drag a door or window to move it. Use ＋ Room to add a room."
+        ? "Drag a wall or a corner with your finger to resize. Drag a door or window to move it. Use Room to add a room."
         : "Drag a wall or a corner to resize. Drag a door or window to move it. Hold X and drag a box to make a new room.",
     room: "Drag a box on the empty green part of the plan to add a room.",
     cut: "Drag a box over the part of the room that should become a new room.",
@@ -106,7 +106,7 @@ function moveItemsTo(saved, rooms) {
 }
 
 function lockedMessage(room) {
-    return `🔒 ${room.name} is locked by the architect, so I can't change it.`;
+    return `${room.name} is locked by the architect, so I can't change it.`;
 }
 
 function cutRoom(room, axis, at, name, by, newSide) {
@@ -360,7 +360,7 @@ function addRoom(rect, name, by) {
     finishChange("Added a room", [`${newName} (${describeSize(room.width, room.length)} ft)`], by);
     return entry
         ? `Done! I added ${newName} (${describeSize(room.width, room.length)} ft) with a door into ${entry.into.name}.`
-        : `Done! I added ${newName} (${describeSize(room.width, room.length)} ft). It doesn't touch another room, so add a door with ＋ Door.`;
+        : `Done! I added ${newName} (${describeSize(room.width, room.length)} ft). It doesn't touch another room, so add a door with the Door tool.`;
 }
 
 function findRoomSpot(width, length, near) {
@@ -383,7 +383,7 @@ function findRoomSpot(width, length, near) {
 
 function addRoomSomewhere(name, [width, length] = [10, 10], near, by) {
     const spot = findRoomSpot(width, length, near) || findRoomSpot(length, width, near);
-    if (!spot) return `There is no free space for a ${describeSize(width, length)} ft room on this floor. Make a room smaller first, or use ✂ Cut to split one.`;
+    if (!spot) return `There is no free space for a ${describeSize(width, length)} ft room on this floor. Make a room smaller first, or use Cut to split one.`;
     return addRoom(spot, name, by);
 }
 
@@ -853,12 +853,12 @@ function showFloorTabs() {
         if (!message.startsWith("Done")) showToast(message);
     };
 
-    tabs.push(makeButton("＋ Add floor", "tool-button", run(addFloor)));
-    if (!hasTerrace()) tabs.push(makeButton("＋ Add terrace", "tool-button", run(addTerrace)));
+    tabs.push(withIcon(makeButton("Add floor", "tool-button", run(addFloor)), "plus"));
+    if (!hasTerrace()) tabs.push(withIcon(makeButton("Add terrace", "tool-button", run(addTerrace)), "plus"));
 
     if (activeLevel > 0 && activeLevel === house.levels.length - 1) {
-        tabs.push(makeButton(hasTerrace() ? "🗑 Remove terrace" : "🗑 Remove floor", "tool-button", () =>
-            confirm(`Remove the ${house.levels[activeLevel].name}? You can undo this.`) && removeFloor()));
+        tabs.push(withIcon(makeButton(hasTerrace() ? "Remove terrace" : "Remove floor", "tool-button", () =>
+            confirm(`Remove the ${house.levels[activeLevel].name}? You can undo this.`) && removeFloor()), "trash-2"));
     }
 
     document.getElementById("floorTabs").replaceChildren(...tabs);
@@ -871,8 +871,10 @@ function updateEditTools() {
     const room = house && findRoom(selectionID);
     const mergeSelect = document.getElementById("mergeSelect");
 
-    mergeSelect.replaceChildren(new Option("⧉ Merge with…", ""), ...(room ? mergeableNeighbours(room) : []).map(other => new Option(other.name, other.id)));
-    document.getElementById("roomToolsName").textContent = !room ? "Select a room:" : room.locked ? `🔒 ${room.name}` : room.name;
+    mergeSelect.replaceChildren(new Option("Merge with…", ""), ...(room ? mergeableNeighbours(room) : []).map(other => new Option(other.name, other.id)));
+    const roomToolsName = document.getElementById("roomToolsName");
+    roomToolsName.textContent = !room ? "Select a room:" : room.name;
+    if (room?.locked) withIcon(roomToolsName, "lock");
     document.getElementById("renameButton").disabled = !room;
     ["deleteRoomButton", "mergeSelect"].forEach(id => document.getElementById(id).disabled = !room || room.locked);
 }

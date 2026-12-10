@@ -1,5 +1,5 @@
 
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 
 :root {
     --color-background: #F8F4E3;
@@ -22,8 +22,7 @@
     --color-solo-text: #6B5520;
     --color-bubble-mine: #E7E7DA;
     --color-bubble-nirman: #FFFFFF;
-    --font-heading: "Fraunces", Georgia, serif;
-    --font-body: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        --font-body: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     --radius: 10px;
     --shadow: 0 1px 2px rgba(17, 21, 28, 0.06), 0 8px 24px rgba(17, 21, 28, 0.06);
 }
@@ -41,10 +40,11 @@ body {
 }
 
 h1,
-h2 {
-    font-family: var(--font-heading);
-    font-weight: 600;
-    letter-spacing: -0.01em;
+h2,
+h3 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
 }
 
 :focus-visible {
@@ -110,11 +110,9 @@ textarea {
     padding: 0;
     border: 2px solid var(--color-text);
     border-radius: 50%;
-    background: white;
-    color: var(--color-text);
-    font-family: "Brush Script MT", "Segoe Script", cursive;
-    font-size: 40px;
-    font-weight: 700;
+    background: white url("../images/landing/nirman-n.png") center / 58% no-repeat;
+    color: transparent;
+    font-size: 0;
     flex-shrink: 0;
     cursor: pointer;
     transition: transform 0.15s;
@@ -127,8 +125,19 @@ textarea {
 .nirman-logo.big {
     width: 200px;
     height: 200px;
-    font-size: 130px;
     border-width: 3px;
+}
+
+.icon {
+    width: 1.15em;
+    height: 1.15em;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -0.2em;
 }
 
 .brand-mark {

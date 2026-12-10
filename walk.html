@@ -20,31 +20,31 @@
 <body data-start="ground">
 
     <header class="walk-bar">
-        <a id="backLink" href="dreamer.html">← Back to houses</a>
+        <a id="backLink" href="dreamer.html"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-left"/></svg> Back to houses</a>
         <div class="walk-title">
             <h1 id="designName">NIRMAN</h1>
             <span class="hint" id="designFacts"></span>
         </div>
         <div class="floor-tabs" id="walkFloors"></div>
-        <a class="button" id="designLink" href="lab.html">✏️ Change this house</a>
+        <a class="button" id="designLink" href="lab.html"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#pencil"/></svg> Change this house</a>
     </header>
 
     <div id="threeView">
         <div id="cameraControls">
             <button id="outsideViewBtn" class="active">Outside View</button>
-            <button id="insideViewBtn">🚶 Walk inside</button>
-            <button class="toggle" id="furnitureToggle">🛋 Furniture</button>
-            <button class="toggle" id="labelsToggle">🏷 Labels</button>
-            <button class="toggle" id="fullScreenToggle">⛶ Full screen</button>
+            <button id="insideViewBtn"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#footprints"/></svg> Walk inside</button>
+            <button class="toggle" id="furnitureToggle"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#sofa"/></svg> Furniture</button>
+            <button class="toggle" id="labelsToggle"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#tag"/></svg> Labels</button>
+            <button class="toggle" id="fullScreenToggle"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#maximize"/></svg> Full screen</button>
         </div>
 
         <div id="roomHud" hidden></div>
 
         <div id="touchPad" hidden>
-            <button data-move="forward">▲</button>
-            <button data-move="left">◀</button>
-            <button data-move="backward">▼</button>
-            <button data-move="right">▶</button>
+            <button data-move="forward" aria-label="Forward"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-up"/></svg></button>
+            <button data-move="left" aria-label="Left"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-left"/></svg></button>
+            <button data-move="backward" aria-label="Back"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-down"/></svg></button>
+            <button data-move="right" aria-label="Right"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-right"/></svg></button>
             <span>Drag to look around</span>
         </div>
     </div>

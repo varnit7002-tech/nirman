@@ -23,18 +23,18 @@
                     <option value="dreamer">Dreamer</option>
                 </select>
                 <input name="username" placeholder="Find someone by @username" autocomplete="off" aria-label="Username">
-                <button class="button" type="submit">🔎 Find</button>
+                <button class="button" type="submit"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#search"/></svg> Find</button>
             </form>
             <div id="peopleResult"></div>
         </section>
 
         <div class="top-right">
             <div class="top-actions">
-                <button class="link-button" id="switchRoleButton">⇄ Switch to Architect</button>
+                <button class="link-button" id="switchRoleButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-left-right"/></svg> Switch to Architect</button>
                 <button class="link-button" id="requestsButton">Requests<span class="badge" id="requestsBadge"></span></button>
                 <div class="dropdown" id="requestsDropdown" hidden></div>
 
-                <button class="link-button" id="moreButton">More ▾</button>
+                <button class="link-button" id="moreButton">More <svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-down"/></svg></button>
                 <div class="dropdown" id="moreDropdown" hidden>
                     <div class="dropdown-item">
                         <button class="button button-light" id="logoutButton">Log out</button>
@@ -42,25 +42,25 @@
                 </div>
             </div>
 
-            <button class="nirman-logo" id="smallLogo" title="Tap to talk to Nirman">N</button>
+            <button class="nirman-logo" id="smallLogo" title="Tap to talk to Nirman" aria-label="Talk to Nirman">N</button>
         </div>
     </header>
 
     <main>
         <div class="dreamer-content">
             <section id="projectsSection" hidden>
-                <h2>🤝 Projects with your architect</h2>
+                <h2>Projects with your architect</h2>
                 <p class="hint">Shared: your architect sees every change and message.</p>
                 <div class="design-grid" id="projectGrid"></div>
             </section>
 
             <section class="welcome-logo">
-                <button class="nirman-logo big" id="bigLogo" title="Tap to talk to Nirman">N</button>
+                <button class="nirman-logo big" id="bigLogo" title="Tap to talk to Nirman" aria-label="Talk to Nirman">N</button>
                 <p class="hint">Tap on Nirman to talk</p>
             </section>
 
             <section id="designsSection" hidden>
-                <h2>🧪 Explore on your own</h2>
+                <h2>Explore on your own</h2>
                 <p class="hint">Just for you: try changes freely, nobody else sees them.</p>
                 <div class="design-grid" id="designGrid"></div>
             </section>

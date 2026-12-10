@@ -59,6 +59,21 @@ function makeElement(tag, className, text) {
     return element;
 }
 
+function icon(name) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", `images/icons.svg#${name}`);
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("aria-hidden", "true");
+    svg.append(use);
+    return svg;
+}
+
+function withIcon(element, name) {
+    element.prepend(icon(name), " ");
+    return element;
+}
+
 function makeButton(label, className, onClick) {
     const button = makeElement("button", className, label);
     button.addEventListener("click", onClick);
@@ -83,13 +98,14 @@ function showToast(text) {
 
 function setupVoice(form, input) {
     const mic = makeElement("button", "button button-light mic-button");
-    const cancel = makeButton("✕", "button button-light voice-cancel", () => stop(true));
+    const cancel = makeButton("", "button button-light voice-cancel", () => stop(true));
+    cancel.append(icon("x"));
     const bars = [1, 2, 3, 4, 5].map(() => makeElement("span"));
     const barBox = makeElement("span", "voice-bars");
     const placeholder = input.placeholder;
 
     barBox.append(...bars);
-    mic.append(makeElement("span", "mic-icon", "🎤"), barBox);
+    mic.append(withIcon(makeElement("span", "mic-icon"), "mic"), barBox);
     mic.type = "button";
     cancel.type = "button";
     cancel.title = "Cancel";
@@ -245,7 +261,7 @@ function setupPeopleSearch(onFound) {
         }
 
         const card = makeElement("div", "people-found");
-        card.append(makeElement("strong", "", `✅ ${person.name}`), makeElement("span", "", ` @${person.username} · ${label} · ID ${person.userNumber}`));
+        card.append(withIcon(makeElement("strong", "", person.name), "circle-check"), makeElement("span", "", ` @${person.username} · ${label} · ID ${person.userNumber}`));
         if (onFound) onFound(person, card);
         result.replaceChildren(card);
     });

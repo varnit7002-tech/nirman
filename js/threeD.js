@@ -393,10 +393,10 @@ function showPalette(target, x, y) {
 
     const heading = document.createElement("div");
     heading.className = "paint-title";
-    heading.textContent = `🎨 ${title}`;
+    heading.append(icon("palette"), ` ${title}`);
 
     const close = document.createElement("button");
-    close.textContent = "✕";
+    close.append(icon("x"));
     close.title = "Close";
     close.addEventListener("click", closePalette);
     heading.appendChild(close);
@@ -880,7 +880,7 @@ const fullScreenButton = document.getElementById("fullScreenToggle");
 
 function setFullScreen(on) {
     document.body.classList.toggle("full-3d", on);
-    fullScreenButton.textContent = on ? "✕ Exit full screen" : "⛶ Full screen";
+    fullScreenButton.replaceChildren(icon(on ? "minimize" : "maximize"), on ? " Exit full screen" : " Full screen");
     fitCamera();
 }
 

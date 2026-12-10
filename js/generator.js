@@ -10,7 +10,7 @@ function makeCustomDesign(width, length, bedrooms) {
     const house = generateHouse(width, length, bedrooms);
     return {
         id: `custom-${width}x${length}-${bedrooms}`,
-        name: "✨ Designed for you",
+        name: "Designed for you",
         plotWidth: width,
         plotLength: length,
         bedrooms,

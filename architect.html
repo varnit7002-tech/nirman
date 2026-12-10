@@ -18,10 +18,10 @@
 
         <div class="top-right">
             <div class="top-actions">
-                <button class="link-button" id="switchRoleButton">⇄ Switch to Dreamer</button>
+                <button class="link-button" id="switchRoleButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-left-right"/></svg> Switch to Dreamer</button>
                 <button class="link-button" id="logoutButton">Log out</button>
             </div>
-            <button class="nirman-logo" id="nirmanLogo" title="Tap to talk to Nirman">N</button>
+            <button class="nirman-logo" id="nirmanLogo" title="Tap to talk to Nirman" aria-label="Talk to Nirman">N</button>
         </div>
     </header>
 
@@ -37,7 +37,7 @@
                     <option value="architect">Architect</option>
                 </select>
                 <input name="username" placeholder="@username" autocomplete="off" aria-label="Username">
-                <button class="button" type="submit">🔎 Find</button>
+                <button class="button" type="submit"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#search"/></svg> Find</button>
             </form>
             <div id="peopleResult"></div>
 

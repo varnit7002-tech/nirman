@@ -23,7 +23,6 @@
     align-items: center;
     gap: 10px;
     color: var(--color-background);
-    font-family: var(--font-heading);
     font-size: 22px;
     font-weight: 600;
     text-decoration: none;
