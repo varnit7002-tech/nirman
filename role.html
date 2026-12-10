@@ -10,24 +10,44 @@
 </head>
 <body>
 
-    <form class="username-form" id="usernameForm" hidden>
-        <label for="usernameInput">Pick your username. Others find you with it, and it can't be changed later.</label>
-        <input id="usernameInput" placeholder="e.g. rahul_sharma" autocomplete="off" maxlength="20">
-        <p class="hint" id="usernameMessage">3 to 20 letters, numbers, _ or . Then choose who you are below.</p>
-    </form>
+    <main class="choose-page">
+        <header class="choose-intro">
+            <span class="nirman-logo" aria-hidden="true">N</span>
+            <h1>Welcome to Nirman</h1>
+            <p>How will you use Nirman? You can switch later from your home page.</p>
+        </header>
 
-    <main class="choose">
-        <button class="role-card" data-role="architect">
-            <strong>Architect</strong>
-            <span>Create projects and invite families</span>
-        </button>
+        <form class="username-form" id="usernameForm" hidden>
+            <label for="usernameInput">Pick your username. Others find you with it, and it can't be changed later.</label>
+            <input id="usernameInput" placeholder="e.g. rahul_sharma" autocomplete="off" maxlength="20">
+            <p class="hint" id="usernameMessage">3 to 20 letters, numbers, _ or . Then choose who you are below.</p>
+        </form>
 
-        <span class="or-word">or</span>
+        <div class="choose">
+            <button class="role-card" data-role="architect">
+                <svg class="role-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="1.8"/><path d="M11 6.2L5.5 20M13 6.2L18.5 20M7.5 15h9"/></svg>
+                <strong>Architect</strong>
+                <span class="role-line">Turn ideas into architectural designs.</span>
+                <ul>
+                    <li>Create projects with the plot details</li>
+                    <li>Invite the family to the project</li>
+                    <li>Design together in 2D and 3D</li>
+                </ul>
+                <span class="role-go">Continue as Architect →</span>
+            </button>
 
-        <button class="role-card" data-role="dreamer">
-            <strong>Dreamer</strong>
-            <span>Explore houses and plan your home</span>
-        </button>
+            <button class="role-card" data-role="dreamer">
+                <svg class="role-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v11h14V10"/><path d="M10 21v-5h4v5"/></svg>
+                <strong>Dreamer</strong>
+                <span class="role-line">Explore and customize your dream home.</span>
+                <ul>
+                    <li>Explore ready-made house plans</li>
+                    <li>Walk inside your house in 3D</li>
+                    <li>Discuss changes with your architect</li>
+                </ul>
+                <span class="role-go">Continue as Dreamer →</span>
+            </button>
+        </div>
     </main>
 
     <script src="js/common.js"></script>
