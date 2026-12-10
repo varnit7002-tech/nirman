@@ -1,13 +1,31 @@
 
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap");
+
 :root {
-    --blue: #2563eb;
-    --blue-dark: #1d4ed8;
-    --text: #1f2937;
-    --text-light: #6b7280;
-    --border: #d1d5db;
-    --background-soft: #f3f4f6;
-    --my-bubble: #dcf8c6;
-    --nirman-bubble: #e0e7ff;
+    --color-background: #F8F4E3;
+    --color-surface: #FFFFFF;
+    --color-surface-soft: #F2EEDD;
+    --color-card: #D4CDC3;
+    --color-border: #D5D0CD;
+    --color-accent: #A2A392;
+    --color-olive: #9A998C;
+    --color-primary: #6E715B;
+    --color-primary-dark: #575A46;
+    --color-primary-soft: #E7E7DA;
+    --color-brand-olive: #7F826B;
+    --color-text: #212D40;
+    --color-text-muted: #545B66;
+    --color-dark: #11151C;
+    --color-danger: #B3412E;
+    --color-solo-border: #C2A867;
+    --color-solo-soft: #F3EAD0;
+    --color-solo-text: #6B5520;
+    --color-bubble-mine: #E7E7DA;
+    --color-bubble-nirman: #FFFFFF;
+    --font-heading: "Fraunces", Georgia, serif;
+    --font-body: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --radius: 10px;
+    --shadow: 0 1px 2px rgba(17, 21, 28, 0.06), 0 8px 24px rgba(17, 21, 28, 0.06);
 }
 
 * {
@@ -16,9 +34,22 @@
 
 body {
     margin: 0;
-    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    color: var(--text);
-    background: white;
+    font-family: var(--font-body);
+    color: var(--color-text);
+    background: var(--color-background);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
 }
 
 [hidden] {
@@ -37,34 +68,36 @@ textarea {
     padding: 10px 18px;
     border: none;
     border-radius: 8px;
-    background: var(--blue);
+    background: var(--color-primary);
     color: white;
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
+    transition: background 0.15s;
 }
 
 .button:hover {
-    background: var(--blue-dark);
+    background: var(--color-primary-dark);
 }
 
 .button:disabled {
-    background: var(--border);
-    color: var(--text-light);
+    background: var(--color-border);
+    color: var(--color-text-muted);
     cursor: not-allowed;
 }
 
 .button-light {
-    background: var(--background-soft);
-    color: var(--text);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
 .button-light:hover {
-    background: var(--border);
+    background: var(--color-surface-soft);
 }
 
 .hint {
-    color: var(--text-light);
+    color: var(--color-text-muted);
     font-size: 14px;
 }
 
@@ -75,10 +108,10 @@ textarea {
     width: 64px;
     height: 64px;
     padding: 0;
-    border: 2px solid var(--text);
+    border: 2px solid var(--color-text);
     border-radius: 50%;
     background: white;
-    color: var(--text);
+    color: var(--color-text);
     font-family: "Brush Script MT", "Segoe Script", cursive;
     font-size: 40px;
     font-weight: 700;
@@ -128,13 +161,13 @@ textarea {
     padding: 4px 0;
     border: none;
     background: none;
-    color: var(--text);
+    color: var(--color-text);
     font-weight: 600;
     cursor: pointer;
 }
 
 .link-button:hover {
-    color: var(--blue);
+    color: var(--color-primary);
 }
 
 .badge {
@@ -143,7 +176,7 @@ textarea {
     padding: 0 6px;
     margin-left: 6px;
     border-radius: 10px;
-    background: #16a34a;
+    background: var(--color-primary);
     color: white;
     font-size: 12px;
     line-height: 20px;
@@ -161,7 +194,7 @@ textarea {
     z-index: 20;
     width: 340px;
     padding: 12px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-border);
     border-radius: 10px;
     background: white;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
@@ -174,7 +207,7 @@ textarea {
 
 .dropdown-item {
     padding: 10px 0;
-    border-bottom: 1px solid var(--background-soft);
+    border-bottom: 1px solid var(--color-surface-soft);
     font-size: 14px;
 }
 
@@ -194,7 +227,7 @@ textarea {
     gap: 8px;
     overflow-y: auto;
     padding: 12px;
-    background: #efeae2;
+    background: var(--color-background);
 }
 
 .bubble {
@@ -207,26 +240,26 @@ textarea {
 }
 
 .bubble.mine {
-    background: var(--my-bubble);
+    background: var(--color-bubble-mine);
     align-self: flex-end;
 }
 
 .bubble.from-nirman {
-    background: var(--nirman-bubble);
+    background: var(--color-bubble-nirman);
 }
 
 .bubble-name {
     font-size: 12px;
     font-weight: 700;
-    color: var(--blue);
+    color: var(--color-primary);
 }
 
 .bubble.from-architect .bubble-name {
-    color: #b45309;
+    color: #8A5A1F;
 }
 
 .bubble.from-dreamer .bubble-name {
-    color: #15803d;
+    color: var(--color-primary-dark);
 }
 
 .bubble-text {
@@ -236,7 +269,7 @@ textarea {
 
 .bubble-time {
     font-size: 11px;
-    color: var(--text-light);
+    color: var(--color-text-muted);
     text-align: right;
 }
 
@@ -244,7 +277,7 @@ textarea {
     display: flex;
     gap: 8px;
     padding: 10px;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--color-border);
     background: white;
 }
 
@@ -252,7 +285,7 @@ textarea {
     flex: 1;
         min-width: 0;
     padding: 10px 14px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-border);
     border-radius: 20px;
 }
 
@@ -266,7 +299,7 @@ textarea {
     display: flex;
     gap: 12px;
     padding: 12px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-border);
     border-radius: 12px;
     background: white;
 }
@@ -279,7 +312,7 @@ textarea {
 .design-card p {
     margin: 0 0 8px;
     font-size: 13px;
-    color: var(--text-light);
+    color: var(--color-text-muted);
 }
 
 .design-card .button {
@@ -290,7 +323,7 @@ textarea {
 .mini-plan {
     width: 70px;
     flex-shrink: 0;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-border);
 }
 
 .photo-card {
@@ -329,7 +362,7 @@ textarea {
 .form-field textarea {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-border);
     border-radius: 8px;
     font-weight: 400;
 }
@@ -368,7 +401,7 @@ textarea {
 }
 
 .chat-form.listening .mic-button {
-    background: #dc2626;
+    background: var(--color-danger);
 }
 
 .chat-form.listening .mic-icon {
@@ -380,7 +413,7 @@ textarea {
 }
 
 .chat-form.listening input {
-    border-color: #dc2626;
+    border-color: var(--color-danger);
 }
 
 .toast {
@@ -391,7 +424,7 @@ textarea {
     max-width: 90vw;
     padding: 12px 18px;
     border-radius: 10px;
-    background: #1f2937;
+    background: var(--color-dark);
     color: white;
     font-size: 14px;
     transform: translateX(-50%);
@@ -405,8 +438,8 @@ textarea {
 @keyframes thinking {
     to {
         transform: scale(1.12);
-        border-color: var(--blue);
-        color: var(--blue);
+        border-color: var(--color-primary);
+        color: var(--color-primary);
     }
 }
 
@@ -423,7 +456,7 @@ textarea {
 .people-search select,
 .people-search input {
     padding: 8px 10px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-border);
     border-radius: 8px;
     font-size: 14px;
 }
@@ -450,6 +483,6 @@ textarea {
     margin-top: 8px;
     padding: 8px 10px;
     border-radius: 8px;
-    background: #ecfdf5;
+    background: var(--color-primary-soft);
     font-size: 13px;
 }

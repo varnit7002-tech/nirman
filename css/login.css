@@ -17,7 +17,7 @@
 
 .or-line {
     margin: 20px 0;
-    color: var(--text-light);
+    color: var(--color-text-muted);
 }
 
 #loginForm {
@@ -27,7 +27,7 @@
 .forgot-password {
     display: block;
     margin: -8px 0 14px auto;
-    color: var(--blue);
+    color: var(--color-primary);
     font-size: 14px;
 }
 
