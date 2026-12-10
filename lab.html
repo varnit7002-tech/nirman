@@ -19,16 +19,23 @@
 <body>
 
     <header id="projectBar">
-        <a id="homeLink" href="index.html">← Home</a>
+        <a id="homeLink" href="login.html"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-left"/></svg> Home</a>
         <h1 id="projectName">NIRMAN</h1>
         <span id="modeBadge"></span>
         <span class="hint" id="userLabel"></span>
+        <details class="project-menu" id="projectMenu">
+            <summary class="tool-button" title="Project actions" aria-label="Project actions"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#ellipsis-vertical"/></svg></summary>
+            <div class="menu-list">
+                <button class="tool-button" id="resetBuildingButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#rotate-ccw"/></svg> Reset building</button>
+                <button class="tool-button danger" id="deleteProjectButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#trash-2"/></svg> Delete project</button>
+            </div>
+        </details>
     </header>
 
     <nav id="panelTabs">
-        <button data-show="plan" class="active">📐 2D plan</button>
-        <button data-show="chat">💬 Chat</button>
-        <button data-show="3d">🏠 3D</button>
+        <button data-show="plan" class="active"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#ruler"/></svg> 2D plan</button>
+        <button data-show="chat"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#message-square"/></svg> Chat</button>
+        <button data-show="3d"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#box"/></svg> 3D</button>
     </nav>
 
     <div id="workspace">
@@ -41,29 +48,29 @@
 
             <div class="plan-row">
                 <div class="tool-column">
-                    <button class="tool-button" id="undoButton" disabled>↶ Undo</button>
-                    <button class="tool-button" data-tool="room">＋ Room</button>
-                    <button class="tool-button" data-tool="cut">✂ Cut (X)</button>
-                    <button class="tool-button" data-tool="area">▭ Area</button>
-                    <button class="tool-button" data-tool="door">＋ Door</button>
-                    <button class="tool-button" data-tool="window">＋ Window</button>
-                    <button class="tool-button" data-tool="remove">🗑 Remove</button>
+                    <button class="tool-button" id="undoButton" disabled><svg class="icon" aria-hidden="true"><use href="images/icons.svg#undo-2"/></svg> Undo</button>
+                    <button class="tool-button" data-tool="room"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#plus"/></svg> Room</button>
+                    <button class="tool-button" data-tool="cut"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#scissors"/></svg> Cut (X)</button>
+                    <button class="tool-button" data-tool="area"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#square-dashed"/></svg> Area</button>
+                    <button class="tool-button" data-tool="door"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#door-open"/></svg> Door</button>
+                    <button class="tool-button" data-tool="window"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#app-window"/></svg> Window</button>
+                    <button class="tool-button" data-tool="remove"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#eraser"/></svg> Remove</button>
 
                     <div class="room-tools" id="roomTools">
                         <strong id="roomToolsName"></strong>
                         <select class="tool-button" id="mergeSelect"></select>
-                        <button class="tool-button" id="renameButton">✎ Rename</button>
-                        <button class="tool-button" id="deleteRoomButton">🗑 Delete</button>
+                        <button class="tool-button" id="renameButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#pencil"/></svg> Rename</button>
+                        <button class="tool-button" id="deleteRoomButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#trash-2"/></svg> Delete</button>
                     </div>
 
-                    <button class="tool-button" id="rulesButton">✅ Planning checks</button>
+                    <button class="tool-button" id="rulesButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#circle-check"/></svg> Planning checks</button>
                     <span class="hint" id="costLabel"></span>
 
                     <details class="export-menu">
-                        <summary class="tool-button">⬇ Export</summary>
-                        <button class="tool-button" id="exportPlanButton">🖼 2D plan image</button>
-                        <button class="tool-button" id="export3DButton">🏠 3D view image</button>
-                        <button class="tool-button" id="exportReportButton">📄 PDF report</button>
+                        <summary class="tool-button"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#download"/></svg> Export</summary>
+                        <button class="tool-button" id="exportPlanButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#image"/></svg> 2D plan image</button>
+                        <button class="tool-button" id="export3DButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#box"/></svg> 3D view image</button>
+                        <button class="tool-button" id="exportReportButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#file-text"/></svg> PDF report</button>
                     </details>
                 </div>
 
@@ -76,7 +83,7 @@
             <div class="rules-panel" id="rulesPanel" hidden>
                 <div class="rules-panel-top">
                     <strong>Planning checks</strong>
-                    <button class="tool-button" id="closeRulesButton">✕</button>
+                    <button class="tool-button" id="closeRulesButton" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#x"/></svg></button>
                 </div>
                 <div id="rulesList"></div>
                 <div class="rules-settings">
@@ -102,7 +109,7 @@
         </div>
 
         <div id="chatPanel">
-            <button class="nirman-logo" id="nirmanLogo" title="Tap to ask Nirman">N</button>
+            <button class="nirman-logo" id="nirmanLogo" title="Talk to Nirman" aria-label="Talk to Nirman">N</button>
             <div class="messages" id="messageList"></div>
             <form class="chat-form" id="chatForm">
                 <input id="chatInput" autocomplete="off">
@@ -110,24 +117,48 @@
             </form>
         </div>
 
+        <dialog class="voice-dialog" id="voiceDialog" aria-labelledby="voiceStatus">
+            <button class="voice-close" id="voiceClose" title="Close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#x"/></svg></button>
+            <div class="voice-orb">
+                <span class="nirman-logo" aria-hidden="true">N</span>
+                <span class="voice-bars" id="voiceBars"><span></span><span></span><span></span><span></span><span></span></span>
+            </div>
+            <h2 id="voiceStatus"></h2>
+            <p class="voice-heard" id="voiceHeard"></p>
+            <p class="voice-reply" id="voiceReply"></p>
+            <div class="voice-actions">
+                <button class="button button-light" id="voiceTypeButton"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#message-square"/></svg> Type instead</button>
+                <button class="button" id="voiceMainButton"></button>
+            </div>
+        </dialog>
+
         <div id="threeDPanel">
             <h2>3D House View</h2>
             <div id="threeView">
                 <div id="cameraControls">
                     <button id="outsideViewBtn" class="active">Outside View</button>
                     <button id="insideViewBtn">Inside View</button>
-                    <button class="toggle" id="furnitureToggle">🛋 Furniture</button>
-                    <button class="toggle" id="labelsToggle">🏷 Labels</button>
-                    <button class="toggle" id="fullScreenToggle">⛶ Full screen</button>
+                    <button class="toggle" id="furnitureToggle"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#sofa"/></svg> Furniture</button>
+                    <button class="toggle" id="labelsToggle"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#tag"/></svg> Labels</button>
+                    <button class="toggle" id="fullScreenToggle"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#maximize"/></svg> Full screen</button>
+                </div>
+
+                <div id="viewControls" role="toolbar" aria-label="Camera">
+                    <button data-view="reset" title="Back to the starting view of the whole house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#rotate-ccw"/></svg> Reset view</button>
+                    <button data-view="fit" title="Fit the whole house in view without turning the camera" aria-label="Fit the whole house in view without turning the camera"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#scan"/></svg> <span class="view-label">Fit house</span></button>
+                    <button data-view="front" title="Look at the front of the house" aria-label="Look at the front of the house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#square"/></svg> <span class="view-label">Front</span></button>
+                    <button data-view="top" title="Look straight down on the house" aria-label="Look straight down on the house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#layers-2"/></svg> <span class="view-label">Top</span></button>
+                    <button data-view="side" title="Look at the side of the house" aria-label="Look at the side of the house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#panel-left"/></svg> <span class="view-label">Side</span></button>
+                    <span class="view-hint">Drag to turn · Right-drag to move · Scroll to zoom</span>
                 </div>
 
                 <div id="roomHud" hidden></div>
 
                 <div id="touchPad" hidden>
-                    <button data-move="forward">▲</button>
-                    <button data-move="left">◀</button>
-                    <button data-move="backward">▼</button>
-                    <button data-move="right">▶</button>
+                    <button data-move="forward" aria-label="Forward"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-up"/></svg></button>
+                    <button data-move="left" aria-label="Left"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-left"/></svg></button>
+                    <button data-move="backward" aria-label="Back"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-down"/></svg></button>
+                    <button data-move="right" aria-label="Right"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-right"/></svg></button>
                     <span>Drag to look around</span>
                 </div>
             </div>

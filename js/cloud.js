@@ -4,7 +4,7 @@ import {
     GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import {
-    getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, where, arrayUnion, runTransaction
+    getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, where, arrayUnion, runTransaction, writeBatch
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-ai.js";
 
@@ -126,11 +126,23 @@ const cloud = {
         return cloud.saveDoc(`users/${cloud.user.uid}`, fields);
     },
 
-    watchDoc(path, callback) {
+    watchDoc(path, callback, onError) {
         return onSnapshot(doc(db, path), snapshot =>
-            callback(snapshot.data() || null, snapshot.metadata.hasPendingWrites));
+            callback(snapshot.data() || null, snapshot.metadata.hasPendingWrites), onError);
     },
 
+    deleteProject(projectId) {
+        const batch = writeBatch(db);
+        batch.delete(doc(db, "houses", `project_${projectId}`));
+        batch.delete(doc(db, "projects", projectId));
+        return batch.commit();
+    },
+    resetProjectPlan(projectId, message) {
+        const batch = writeBatch(db);
+        batch.set(doc(db, "houses", `project_${projectId}`), { house: null, history: [] }, { merge: true });
+        batch.set(doc(db, "projects", projectId), { designId: null, messages: arrayUnion(message) }, { merge: true });
+        return batch.commit();
+    },
     watchMyProjects(callback) {
         const found = { architect: [], dreamer: [] };
         const report = () => callback([...found.architect, ...found.dreamer].sort((a, b) => b.createdAt - a.createdAt));

@@ -9,45 +9,46 @@ body {
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 10px 16px;
-    border-bottom: 4px solid var(--border);
+    padding: 10px 20px;
+    border-bottom: 3px solid var(--color-border);
+    background: var(--color-surface);
 }
 
 #projectBar h1 {
     margin: 0;
-    font-size: 18px;
+    font-size: 20px;
 }
 
 #homeLink {
-    color: var(--blue);
+    color: var(--color-primary);
     font-weight: 600;
     text-decoration: none;
 }
 
 #modeBadge {
-    flex: 1;
-    padding: 4px 12px;
-    border-radius: 14px;
+    margin-right: auto;
+    padding: 5px 14px;
+    border-radius: 999px;
     font-size: 13px;
     font-weight: 600;
 }
 
 .solo-mode #projectBar {
-    border-bottom-color: #f59e0b;
+    border-bottom-color: var(--color-solo-border);
 }
 
 .solo-mode #modeBadge {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--color-solo-soft);
+    color: var(--color-solo-text);
 }
 
 .shared-mode #projectBar {
-    border-bottom-color: #16a34a;
+    border-bottom-color: var(--color-primary);
 }
 
 .shared-mode #modeBadge {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-dark);
 }
 
 #workspace {
@@ -84,8 +85,9 @@ body {
     flex-direction: column;
     width: 320px;
     flex-shrink: 0;
-    border-left: 1px solid var(--border);
-    border-right: 1px solid var(--border);
+    background: var(--color-surface);
+    border-left: 1px solid var(--color-border);
+    border-right: 1px solid var(--color-border);
 }
 
 #chatPanel .nirman-logo {
@@ -99,7 +101,9 @@ body {
 #threeView {
     position: relative;
     height: calc(100% - 50px);
-    border: 1px solid #ccc;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
     overflow: hidden;
 }
 
@@ -122,15 +126,16 @@ body {
     padding: 10px 16px;
     border: none;
     border-radius: 8px;
-    background: white;
+    background: var(--color-surface);
+    color: var(--color-text);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 1px 2px rgba(17, 21, 28, 0.12), 0 4px 12px rgba(17, 21, 28, 0.08);
 }
 
 #cameraControls button.active {
-    background: var(--blue);
+    background: var(--color-primary);
     color: white;
 }
 
@@ -140,8 +145,8 @@ body {
 }
 
 #cameraControls .toggle.active {
-    background: #dbeafe;
-    color: #1e40af;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-dark);
 }
 
 #touchPad {
@@ -237,8 +242,8 @@ body {
     gap: 6px;
     margin: 6px 0;
     padding: 8px 0;
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
 }
 
 .room-tools strong {
@@ -266,18 +271,35 @@ body {
 }
 
 .tool-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     white-space: nowrap;
-    padding: 6px 10px;
-    border: 1px solid var(--border);
+    padding: 7px 10px;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
-    background: white;
+    background: var(--color-surface);
+    color: var(--color-text);
     font-size: 13px;
+    font-weight: 500;
     cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.tool-column > .tool-button,
+.room-tools > .tool-button {
+    justify-content: flex-start;
+}
+
+.tool-button:hover:not(:disabled, .active) {
+    border-color: var(--color-accent);
+    background: var(--color-surface-soft);
 }
 
 .tool-button.active {
-    border-color: var(--blue);
-    background: var(--blue);
+    border-color: var(--color-primary);
+    background: var(--color-primary);
     color: white;
 }
 
@@ -322,8 +344,8 @@ body {
 }
 
 #rulesButton.has-problems {
-    border-color: #f59e0b;
-    background: #fef3c7;
+    border-color: var(--color-solo-border);
+    background: var(--color-solo-soft);
 }
 
 #costLabel {
@@ -338,10 +360,10 @@ body {
     max-height: 70vh;
     overflow-y: auto;
     padding: 12px 16px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-border);
     border-radius: 12px;
-    background: white;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    background: var(--color-surface);
+    box-shadow: 0 16px 40px rgba(17, 21, 28, 0.16);
 }
 
 .rules-panel-top {
@@ -353,7 +375,7 @@ body {
 .rules-panel h4 {
     margin: 12px 0 4px;
     font-size: 13px;
-    color: var(--text-light);
+    color: var(--color-text-muted);
 }
 
 .rule {
@@ -362,7 +384,7 @@ body {
 }
 
 .rule-problem {
-    color: #b45309;
+    color: #8A5A1F;
     font-weight: 600;
 }
 
@@ -393,9 +415,25 @@ body {
         flex-basis: 100%;
     }
 
+    #projectBar #userLabel {
+        max-width: 35%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #projectBar h1 {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 17px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     #panelTabs {
         display: flex;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid var(--color-border);
     }
 
     #panelTabs button {
@@ -408,8 +446,8 @@ body {
     }
 
     #panelTabs button.active {
-        border-bottom-color: var(--blue);
-        color: var(--blue);
+        border-bottom-color: var(--color-primary);
+        color: var(--color-primary);
     }
 
     #twoDPanel,
@@ -467,8 +505,8 @@ body {
         margin: 0;
         padding: 0 8px;
         border: none;
-        border-left: 1px solid var(--border);
-        border-right: 1px solid var(--border);
+        border-left: 1px solid var(--color-border);
+        border-right: 1px solid var(--color-border);
     }
 
     #costLabel {
@@ -501,7 +539,7 @@ body {
     bottom: 18px;
     padding: 8px 16px;
     border-radius: 20px;
-    background: rgba(17, 24, 39, 0.75);
+    background: rgba(17, 21, 28, 0.78);
     color: white;
     font-size: 15px;
     font-weight: 600;
@@ -510,8 +548,8 @@ body {
 }
 
 .floor-tabs .tool-button.active {
-    border-color: #0f766e;
-    background: #0f766e;
+    border-color: var(--color-primary-dark);
+    background: var(--color-primary-dark);
 }
 
 .export-menu summary {
@@ -524,7 +562,7 @@ body {
 
 .export-menu[open] summary {
     margin-bottom: 6px;
-    border-color: var(--blue);
+    border-color: var(--color-primary);
 }
 
 .export-menu .tool-button + .tool-button {
@@ -558,7 +596,7 @@ body {
 
 .paint-title button,
 .paint-reset {
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-border);
     border-radius: 6px;
     background: white;
     cursor: pointer;
@@ -567,7 +605,7 @@ body {
 .paint-swatch {
     width: 28px;
     height: 28px;
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--color-border);
     border-radius: 50%;
     cursor: pointer;
 }
@@ -576,7 +614,7 @@ body {
     grid-column: span 3;
     width: 100%;
     height: 28px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-border);
     border-radius: 6px;
     background: white;
 }
@@ -598,4 +636,221 @@ body {
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
     transform: translate(-50%, -50%);
     pointer-events: none;
+}
+
+.plan-lock {
+    fill: none;
+    stroke: var(--color-text);
+    stroke-width: 2.5;
+}
+
+.rule .icon {
+    margin-right: 4px;
+}
+
+.rule-ok .icon,
+.rule-good .icon {
+    color: #3f7d4e;
+}
+
+.rule-problem .icon {
+    color: var(--color-danger);
+}
+
+.rule-tip .icon,
+.rule-info .icon {
+    color: #9a6b1f;
+}
+
+#viewControls {
+    position: absolute;
+    left: 15px;
+    bottom: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100% - 30px);
+}
+
+#viewControls button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border: none;
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(17, 21, 28, 0.12), 0 4px 12px rgba(17, 21, 28, 0.08);
+}
+
+#viewControls button:hover {
+    background: var(--color-primary-soft);
+}
+
+.view-hint {
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(17, 21, 28, 0.55);
+    color: white;
+    font-size: 11px;
+}
+
+#threeView.walking #viewControls {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    .view-hint {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    #viewControls .view-label {
+        display: none;
+    }
+}
+
+.voice-dialog {
+    width: min(420px, calc(100vw - 32px));
+    padding: 32px 28px 26px;
+    border: none;
+    border-radius: 18px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(17, 21, 28, 0.3);
+}
+
+.voice-dialog::backdrop {
+    background: rgba(17, 21, 28, 0.5);
+}
+
+.voice-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 6px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.voice-close:hover {
+    background: var(--color-surface-soft);
+}
+
+.voice-orb {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.voice-orb .nirman-logo {
+    width: 88px;
+    height: 88px;
+    cursor: default;
+}
+
+.voice-orb .nirman-logo:hover {
+    transform: none;
+}
+
+.voice-dialog[data-state="listening"] .nirman-logo {
+    animation: voice-pulse 1.6s ease-out infinite;
+}
+
+.voice-dialog[data-state="thinking"] .nirman-logo {
+    animation: voice-spin 1.2s linear infinite;
+}
+
+@keyframes voice-pulse {
+    from {
+        box-shadow: 0 0 0 0 rgba(181, 66, 44, 0.45);
+    }
+
+    to {
+        box-shadow: 0 0 0 22px rgba(181, 66, 44, 0);
+    }
+}
+
+@keyframes voice-spin {
+    50% {
+        transform: scale(0.92);
+        opacity: 0.7;
+    }
+}
+
+.voice-dialog .voice-bars {
+    display: flex;
+    visibility: hidden;
+}
+
+.voice-dialog .voice-bars span {
+    background: var(--color-danger);
+}
+
+.voice-dialog[data-state="listening"] .voice-bars {
+    visibility: visible;
+}
+
+.voice-dialog h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.voice-heard {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.voice-heard:empty {
+    display: none;
+}
+
+.voice-reply {
+    max-height: 180px;
+    margin: 0 0 20px;
+    overflow-y: auto;
+    color: var(--color-text-muted);
+    line-height: 1.55;
+    white-space: pre-line;
+}
+
+.voice-dialog[data-state="reply"] .voice-reply {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--color-surface-soft);
+    color: var(--color-text);
+    text-align: left;
+}
+
+.voice-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.voice-actions .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .voice-dialog .nirman-logo {
+        animation: none !important;
+    }
 }

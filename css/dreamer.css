@@ -13,6 +13,10 @@ main {
     overflow: hidden;
 }
 
+.dreamer-content {
+    display: contents;
+}
+
 .welcome-logo {
     display: flex;
     flex-direction: column;
@@ -39,19 +43,22 @@ main section {
 
 main h2 {
     margin: 0 0 4px;
-    font-size: 18px;
+    font-size: 20px;
 }
 
 main h2 + .hint {
     margin: 0 0 12px;
 }
 
-.project-card {
-    border-left: 5px solid #16a34a;
+#designGrid .design-card {
+    border-left: 4px solid var(--color-accent);
 }
 
-#designGrid .design-card {
-    border-left: 5px solid #f59e0b;
+#designGrid .design-card p:last-of-type {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 .chat-section {
@@ -60,9 +67,15 @@ main h2 + .hint {
     flex: 1;
     min-height: 260px;
     width: 100%;
-    border: 1px solid var(--border);
-    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    background: var(--color-surface);
+    box-shadow: var(--shadow);
     overflow: hidden;
+}
+
+.chat-section .messages {
+    flex: 1;
 }
 
 .header-search {
@@ -71,23 +84,13 @@ main h2 + .hint {
     margin: 0 24px;
 }
 
-.exploring {
-    height: auto;
-    min-height: 100vh;
-}
-
-.exploring main {
-    overflow: visible;
-    padding-bottom: 0;
-}
-
 .exploring .page-top {
     align-items: center;
     padding: 10px 32px;
 }
 
 .exploring .page-top h1 {
-    font-size: 19px;
+    font-size: 20px;
 }
 
 .exploring .top-right {
@@ -100,8 +103,27 @@ main h2 + .hint {
     gap: 18px;
 }
 
+.exploring main {
+    flex-direction: row;
+    gap: 24px;
+    padding: 20px 32px;
+}
+
+.exploring .dreamer-content {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+}
+
+.exploring .chat-section {
+    flex: none;
+    width: 380px;
+    min-height: 0;
+}
+
 .exploring main h2 {
-    font-size: 15px;
+    font-size: 17px;
 }
 
 .exploring main h2 + .hint {
@@ -109,77 +131,14 @@ main h2 + .hint {
 }
 
 .exploring main section {
-    margin-bottom: 12px;
+    margin-bottom: 16px;
 }
 
 .exploring #designGrid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 }
 
-#designGrid .design-card p:last-of-type {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-}
-
-.exploring #projectGrid {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-}
-
-.exploring .project-card {
-    flex: none;
-    padding: 8px 12px;
-}
-
-.exploring .project-card > div {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    white-space: nowrap;
-}
-
-.exploring .project-card h3,
-.exploring .project-card p {
-    margin: 0;
-}
-
-.exploring .chat-section {
-    position: sticky;
-    bottom: 0;
-    z-index: 20;
-    flex: none;
-    height: 38vh;
-    min-height: 220px;
-    background: white;
-    box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.08);
-}
-
-@media (min-width: 1600px) {
-    .exploring #designGrid {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 1000px) {
-    .exploring #designGrid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-.chat-section .messages {
-    flex: 1;
-}
-
-@media (max-width: 700px) {
-    .page-top,
-    main {
-        padding-left: 16px;
-        padding-right: 16px;
-    }
-
+@media (max-width: 900px) {
     .page-top {
         flex-wrap: wrap;
         gap: 10px;
@@ -192,6 +151,45 @@ main h2 + .hint {
         margin: 0;
     }
 
+    .top-actions .link-button {
+        white-space: nowrap;
+    }
+
+    .exploring {
+        height: auto;
+        min-height: 100vh;
+    }
+
+    .exploring main {
+        flex-direction: column;
+        gap: 0;
+        padding: 12px 16px 0;
+        overflow: visible;
+    }
+
+    .exploring .dreamer-content {
+        overflow: visible;
+    }
+
+    .exploring .chat-section {
+        position: sticky;
+        bottom: 0;
+        z-index: 20;
+        width: 100%;
+        height: 42vh;
+        min-height: 220px;
+        border-radius: 14px 14px 0 0;
+        box-shadow: 0 -8px 24px rgba(17, 21, 28, 0.1);
+    }
+}
+
+@media (max-width: 700px) {
+    .page-top,
+    main {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
     .exploring #designGrid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -200,16 +198,99 @@ main h2 + .hint {
         padding: 8px 16px;
     }
 
-    .exploring .top-actions {
-        gap: 12px;
+    .exploring .top-right {
+        width: 100%;
+        justify-content: space-between;
     }
 
-    .exploring .project-card > div {
-        flex-wrap: wrap;
-        white-space: normal;
+    .exploring .top-actions {
+        gap: 12px;
+        font-size: 14px;
     }
 
     .dropdown {
         width: calc(100vw - 32px);
     }
+}
+
+#projectGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.project-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    box-shadow: var(--shadow);
+}
+
+.project-cover {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 84px;
+    background:
+        linear-gradient(rgba(33, 45, 64, 0.07) 1px, transparent 1px) 0 0 / 14px 14px,
+        linear-gradient(90deg, rgba(33, 45, 64, 0.07) 1px, transparent 1px) 0 0 / 14px 14px,
+        var(--color-primary-soft);
+    color: var(--color-primary-dark);
+}
+
+.project-cover > .icon {
+    width: 34px;
+    height: 34px;
+    stroke-width: 1.5;
+}
+
+.project-chip {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.project-chip.unread {
+    background: var(--color-primary);
+    color: white;
+}
+
+.project-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px 16px;
+}
+
+.project-body h3 {
+    margin: 0 0 2px;
+    font-size: 17px;
+}
+
+.project-body p {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 13px;
+}
+
+.project-body .button {
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
+.project-body p:last-of-type {
+    margin-bottom: 12px;
 }

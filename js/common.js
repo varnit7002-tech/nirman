@@ -11,6 +11,13 @@ function prepareHouse(house) {
     delete house.fixtures;
     house.levels.forEach(level => delete level.fixtures);
 
+    // Bathrooms used to be locked by default, which stopped anyone from
+    // editing them. Nirman has no way to lock a room by hand, so every
+    // bathroom lock is that old default.
+    house.levels.forEach(level => (level.rooms || []).forEach(room => {
+        if (room.type === "bathroom") room.locked = false;
+    }));
+
     for (const field of LEVEL_FIELDS) {
         delete house[field];
         Object.defineProperty(house, field, {
@@ -59,6 +66,45 @@ function makeElement(tag, className, text) {
     return element;
 }
 
+function icon(name) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", `images/icons.svg#${name}`);
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("aria-hidden", "true");
+    svg.append(use);
+    return svg;
+}
+
+function withIcon(element, name) {
+    element.prepend(icon(name), " ");
+    return element;
+}
+
+// Asks before a permanent action. Resolves to true if the person confirms.
+function confirmDialog({ title, text, confirmLabel, danger = false }) {
+    const dialog = makeElement("dialog", "confirm-dialog");
+    const cancel = makeElement("button", "button button-light", "Cancel");
+    const confirmButton = makeElement("button", danger ? "button button-danger" : "button", confirmLabel);
+    const buttons = makeElement("div", "confirm-buttons");
+
+    cancel.value = "cancel";
+    confirmButton.value = "confirm";
+    buttons.append(cancel, confirmButton);
+    const form = makeElement("form");
+    form.method = "dialog";
+    form.append(makeElement("h2", "", title), makeElement("p", "", text), buttons);
+    dialog.append(form);
+    document.body.append(dialog);
+    dialog.showModal();
+    cancel.focus();
+
+    return new Promise(resolve => dialog.addEventListener("close", () => {
+        resolve(dialog.returnValue === "confirm");
+        dialog.remove();
+    }));
+}
+
 function makeButton(label, className, onClick) {
     const button = makeElement("button", className, label);
     button.addEventListener("click", onClick);
@@ -81,15 +127,47 @@ function showToast(text) {
     setTimeout(() => toast.remove(), 6000);
 }
 
+// Moves the bars with the microphone's loudness. Resolves to a function
+// that stops listening, or to null if the microphone can't be used.
+async function showMicLevels(bars) {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const audio = new AudioContext();
+        const analyser = audio.createAnalyser();
+        analyser.fftSize = 64;
+        audio.createMediaStreamSource(stream).connect(analyser);
+        const levels = new Uint8Array(analyser.frequencyBinCount);
+        let running = true;
+
+        const draw = () => {
+            if (!running) return;
+            analyser.getByteFrequencyData(levels);
+            bars.forEach((bar, i) => bar.style.height = `${4 + levels[i * 3 + 2] / 255 * 18}px`);
+            requestAnimationFrame(draw);
+        };
+        draw();
+
+        return () => {
+            running = false;
+            stream.getTracks().forEach(track => track.stop());
+            audio.close();
+        };
+    } catch (error) {
+        if (error.name === "NotAllowedError") showToast(BLOCKED_MIC);
+        return null;
+    }
+}
+
 function setupVoice(form, input) {
     const mic = makeElement("button", "button button-light mic-button");
-    const cancel = makeButton("✕", "button button-light voice-cancel", () => stop(true));
+    const cancel = makeButton("", "button button-light voice-cancel", () => stop(true));
+    cancel.append(icon("x"));
     const bars = [1, 2, 3, 4, 5].map(() => makeElement("span"));
     const barBox = makeElement("span", "voice-bars");
     const placeholder = input.placeholder;
 
     barBox.append(...bars);
-    mic.append(makeElement("span", "mic-icon", "🎤"), barBox);
+    mic.append(withIcon(makeElement("span", "mic-icon"), "mic"), barBox);
     mic.type = "button";
     cancel.type = "button";
     cancel.title = "Cancel";
@@ -106,32 +184,14 @@ function setupVoice(form, input) {
     mic.title = "Speak instead of typing";
 
     let recognition = null;
-    let stream = null;
-    let audio = null;
+    let stopLevels = null;
     let before = "";
 
     async function showLevels() {
-        try {
-            const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            if (!recognition) return micStream.getTracks().forEach(track => track.stop());
-
-            stream = micStream;
-            audio = new AudioContext();
-            const analyser = audio.createAnalyser();
-            analyser.fftSize = 64;
-            audio.createMediaStreamSource(stream).connect(analyser);
-            const levels = new Uint8Array(analyser.frequencyBinCount);
-
-            const draw = () => {
-                if (!stream) return;
-                analyser.getByteFrequencyData(levels);
-                bars.forEach((bar, i) => bar.style.height = `${4 + levels[i * 3 + 2] / 255 * 18}px`);
-                requestAnimationFrame(draw);
-            };
-            draw();
-        } catch (error) {
-            if (error.name === "NotAllowedError") showToast(BLOCKED_MIC);
-        }
+        const listening = recognition;
+        const stopMic = await showMicLevels(bars);
+        if (recognition === listening) stopLevels = stopMic;
+        else stopMic?.();
     }
 
     function start() {
@@ -175,10 +235,8 @@ function setupVoice(form, input) {
 
         if (cancelled) input.value = before.trim();
 
-        stream?.getTracks().forEach(track => track.stop());
-        stream = null;
-        audio?.close();
-        audio = null;
+        stopLevels?.();
+        stopLevels = null;
 
         form.classList.remove("listening");
         cancel.hidden = true;
@@ -245,7 +303,7 @@ function setupPeopleSearch(onFound) {
         }
 
         const card = makeElement("div", "people-found");
-        card.append(makeElement("strong", "", `✅ ${person.name}`), makeElement("span", "", ` @${person.username} · ${label} · ID ${person.userNumber}`));
+        card.append(withIcon(makeElement("strong", "", person.name), "circle-check"), makeElement("span", "", ` @${person.username} · ${label} · ID ${person.userNumber}`));
         if (onFound) onFound(person, card);
         result.replaceChildren(card);
     });
@@ -266,13 +324,13 @@ async function requireUser(role) {
 
     if (user && user.role && user.username && (!role || user.role === role)) return user;
 
-    location.href = user ? "role.html" : "index.html";
+    location.href = user ? "role.html" : "login.html";
     throw new Error("Not logged in with the right role, leaving this page");
 }
 
 async function logOut() {
     await cloud.signOut();
-    location.href = "index.html";
+    location.href = "login.html";
 }
 
 function addMessage(projectId, from, name, text) {

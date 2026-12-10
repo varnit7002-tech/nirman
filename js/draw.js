@@ -447,7 +447,11 @@ function render() {
         const centerX = room.x + room.width / 2;
         const centerY = top + room.length / 2;
 
-        drawText(centerX, centerY - 0.7, room.locked ? `🔒 ${room.name}` : room.name);
+        drawText(centerX, centerY - 0.7, room.name);
+        if (room.locked) {
+            const lock = svgElement("use", { href: "images/icons.svg#lock", x: centerX - 0.4, y: centerY - 2.1, width: 0.8, height: 0.8, class: "plan-lock" });
+            lock.style.pointerEvents = "none";
+        }
         drawText(centerX, centerY + 0.3, `${formatNumber(room.width)} x ${formatNumber(room.length)} ft`, 0.65);
         drawText(centerX, centerY + 1.1, `${formatNumber(room.width * room.length)} sq ft`, 0.7);
     }

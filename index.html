@@ -3,57 +3,226 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Nirman: design your dream house by chatting. Get a floor plan, change rooms, see it in 3D and share it with your architect.">
-    <title>Nirman – Design your dream house</title>
-    <link rel="icon" href="data:,">
+    <meta name="description" content="Nirman: design your dream home with your architect. Plan in 2D, walk inside in 3D and make changes together in one workspace.">
+    <title>Nirman – Design your dream home</title>
+    <link rel="icon" href="images/landing/nirman-n.png">
     <link rel="stylesheet" href="css/app.css">
-    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/landing.css">
 </head>
-<body>
+<body id="top">
 
-    <main class="welcome">
-        <h1>Welcome to Nirman</h1>
+    <header class="site-nav">
+        <a class="brand" href="#top">
+            <span class="brand-mark"><img src="images/landing/nirman-n.png" alt=""></span>
+            Nirman
+        </a>
 
-        <button class="button button-light" id="googleButton">Login with Google</button>
+        <button class="menu-button" id="menuButton" aria-expanded="false" aria-controls="navLinks">Menu</button>
 
-        <p class="or-line">or use email</p>
+        <nav class="nav-links" id="navLinks">
+            <a href="#top">Home</a>
+            <a href="#features">Features</a>
+            <a href="#how">How It Works</a>
+            <a href="#about">About</a>
+            <a class="nav-sign-in" href="login.html">Sign In</a>
+            <a class="button" href="login.html?mode=signup">Get Started</a>
+        </nav>
+    </header>
 
-        <form id="loginForm">
-            <label class="form-field">
-                Your name (only when creating an account)
-                <input id="nameInput" placeholder="e.g. Ravi Sharma">
-            </label>
-
-            <label class="form-field">
-                Email
-                <input id="emailInput" type="email" required placeholder="ravi@example.com">
-            </label>
-
-            <label class="form-field">
-                Password
-                <input id="passwordInput" type="password" required minlength="6" placeholder="At least 6 characters">
-            </label>
-
-            <button class="link-button forgot-password" type="button" id="forgotButton">Forgot password?</button>
-
-            <div class="login-buttons">
-                <button class="button" type="submit" value="login">Log in</button>
-                <button class="button button-light" type="submit" value="signup">Create account</button>
+    <main>
+        <section class="hero">
+            <div class="hero-text">
+                <p class="eyebrow">For families and their architects</p>
+                <h1>Design Your Dream Home with Nirman</h1>
+                <p class="lead">An intelligent platform where you and your architect can plan, visualize, and customize your dream home together.</p>
+                <div class="hero-buttons">
+                    <a class="button button-large" href="login.html?mode=signup">Start Designing</a>
+                    <a class="button button-light button-large" href="walk.html?design=family-2bhk">Watch Demo</a>
+                </div>
+                <p class="hint">The demo opens a sample house you can walk through in 3D. No account needed.</p>
             </div>
 
-            <label class="keep-login">
-                <input type="checkbox" id="keepLoginBox" checked>
-                Keep me logged in on this device
-            </label>
-            <p class="hint">Untick it to try several accounts in different tabs.</p>
+            <div class="hero-visual">
+                <div class="window-frame">
+                    <div class="window-bar"><span></span><span></span><span></span></div>
+                    <img src="images/landing/workspace.jpg" width="1600" height="1000"
+                         alt="The Nirman workspace: a 2D floor plan, a chat with Nirman and the 3D house side by side">
+                </div>
+                <figure class="floating-shot">
+                    <img src="images/landing/inside-view.jpg" width="1000" height="1173"
+                         alt="Walking inside the hall of a house in 3D">
+                    <figcaption>Walk inside in 3D</figcaption>
+                </figure>
+            </div>
+        </section>
 
-            <p class="hint" id="loginMessage"></p>
-        </form>
+        <section class="intro" id="about">
+            <h2>Your Vision. Your Architect. One Workspace.</h2>
+            <p>Most people can't read an architect's drawing, and ideas get lost between calls and messages. Nirman brings the architect and the family into one shared project, where everyone sees the same house, in 2D and in 3D, and every change and message stays in one place.</p>
+            <ul class="intro-points">
+                <li>Design in 2D</li>
+                <li>Visualize in 3D</li>
+                <li>Customize the layout</li>
+                <li>Collaborate with your architect</li>
+                <li>Understand design limits</li>
+            </ul>
+        </section>
+
+        <section class="features" id="features">
+            <p class="eyebrow">Features</p>
+            <h2>Everything you need to shape a house</h2>
+
+            <div class="feature-grid">
+                <article class="feature-card">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 12h9M12 3v18M12 15h9"/></svg>
+                    <h3>2D Floor Plan Design</h3>
+                    <p>Drag walls to resize rooms, add rooms, doors and windows, and see every size and area as you work.</p>
+                </article>
+
+                <article class="feature-card">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+                    <h3>3D House Visualization</h3>
+                    <p>Every change in the plan shows up in 3D at once. Look from outside, or walk through the rooms.</p>
+                </article>
+
+                <article class="feature-card">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h6"/></svg>
+                    <h3>AI-Powered Assistance</h3>
+                    <p>Ask Nirman in plain words, like "make bedroom 1 bigger". It is an early assistant, so check each change it makes.</p>
+                </article>
+
+                <article class="feature-card">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg>
+                    <h3>Building Rule Validation</h3>
+                    <p>Planning checks for room sizes (NBC 2016), light and air, access and setbacks. A guide, not an approval.</p>
+                </article>
+
+                <article class="feature-card">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg>
+                    <h3>Interactive Customization</h3>
+                    <p>Split, merge and rename rooms, add floors or a terrace, turn furniture on or off, and undo any step.</p>
+                </article>
+
+                <article class="feature-card">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5M14 20c0-2.5 1.5-4 3-4s3 1.5 3 4"/></svg>
+                    <h3>Architect-Client Collaboration</h3>
+                    <p>The architect invites the family to a shared project. Both see each change and talk in the same place.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="how" id="how">
+            <p class="eyebrow">How Nirman Works</p>
+            <h2>Three simple steps</h2>
+
+            <ol class="steps">
+                <li>
+                    <span class="step-number">1</span>
+                    <h3>Architect Creates a Project</h3>
+                    <p>The architect enters the project name, location, plot size and number of bedrooms, and picks a starting plan.</p>
+                </li>
+                <li>
+                    <span class="step-number">2</span>
+                    <h3>Client Joins the Project</h3>
+                    <p>The family gets a request in Nirman. One click on "Accept" and they are in the same project.</p>
+                </li>
+                <li>
+                    <span class="step-number">3</span>
+                    <h3>Design Together</h3>
+                    <p>Both talk, look at the house in 2D and 3D, and change it together, with every change saved.</p>
+                </li>
+            </ol>
+        </section>
+
+        <section class="roles">
+            <article class="role-panel">
+                <p class="eyebrow">Architect</p>
+                <h2>Turn ideas into architectural designs.</h2>
+                <ul>
+                    <li>Create projects</li>
+                    <li>Enter plot information</li>
+                    <li>Design floor plans</li>
+                    <li>Visualize houses in 3D</li>
+                    <li>Invite clients</li>
+                    <li>Collaborate with clients</li>
+                </ul>
+                <a class="button" href="login.html?mode=signup&amp;role=architect">Continue as Architect</a>
+            </article>
+
+            <article class="role-panel role-panel-dark">
+                <p class="eyebrow">Dreamer</p>
+                <h2>Explore and customize your dream home.</h2>
+                <ul>
+                    <li>Explore your proposed house</li>
+                    <li>Understand the floor plan</li>
+                    <li>View the design in 3D</li>
+                    <li>Discuss changes with your architect</li>
+                    <li>Take part in the design process</li>
+                </ul>
+                <a class="button button-light" href="login.html?mode=signup&amp;role=dreamer">Continue as Dreamer</a>
+            </article>
+        </section>
+
+        <section class="preview" id="preview">
+            <p class="eyebrow">Platform Preview</p>
+            <h2>See Nirman at work</h2>
+
+            <div class="preview-grid">
+                <figure class="preview-wide">
+                    <img src="images/landing/collaboration.jpg" width="1400" height="875" loading="lazy"
+                         alt="An architect's project chat where the family and the architect ask Nirman for changes">
+                    <figcaption>One project chat for the architect, the family and Nirman</figcaption>
+                </figure>
+                <figure>
+                    <img src="images/landing/floor-plan.jpg" width="732" height="980" loading="lazy"
+                         alt="A 2D floor plan with bedrooms, bathrooms, kitchen and hall, showing each room's size">
+                    <figcaption>2D floor plan editor</figcaption>
+                </figure>
+                <figure>
+                    <img src="images/landing/planning-checks.jpg" width="800" height="1033" loading="lazy"
+                         alt="Planning checks listing plot coverage, room sizes, light and air, and access">
+                    <figcaption>Planning checks</figcaption>
+                </figure>
+                <figure>
+                    <img src="images/landing/inside-view.jpg" width="1000" height="1173" loading="lazy"
+                         alt="Walking inside the hall of a house in 3D">
+                    <figcaption>3D walk-through</figcaption>
+                </figure>
+                <figure class="preview-wide">
+                    <img src="images/landing/dreamer-home.jpg" width="1400" height="875" loading="lazy"
+                         alt="The Dreamer home page with house plans on the left and a chat with Nirman on the right">
+                    <figcaption>The Dreamer's home: house ideas and Nirman side by side</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="final-cta">
+            <h2>Your Dream Home Starts with an Idea.</h2>
+            <p>Bring your vision to life with Nirman. Design, visualize, and collaborate with your architect.</p>
+            <a class="button button-large" href="login.html?mode=signup">Get Started</a>
+        </section>
     </main>
 
-    <script src="js/common.js"></script>
-    <script type="module" src="js/cloud.js"></script>
-    <script src="js/login.js"></script>
+    <footer class="site-footer">
+        <div class="footer-brand">
+            <a class="brand" href="#top">
+                <span class="brand-mark"><img src="images/landing/nirman-n.png" alt=""></span>
+                Nirman
+            </a>
+            <p>A shared workspace where families and architects plan, see and change a house together, in 2D and 3D.</p>
+        </div>
+
+        <nav class="footer-links" aria-label="Footer">
+            <a href="#features">Features</a>
+            <a href="#how">How It Works</a>
+            <a href="#about">About</a>
+            <a href="login.html">Sign In</a>
+        </nav>
+
+        <p class="footer-note">© 2026 Nirman</p>
+    </footer>
+
+    <script src="js/landing.js"></script>
 
 </body>
 </html>

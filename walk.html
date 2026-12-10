@@ -20,31 +20,40 @@
 <body data-start="ground">
 
     <header class="walk-bar">
-        <a id="backLink" href="dreamer.html">← Back to houses</a>
+        <a id="backLink" href="dreamer.html"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-left"/></svg> Back to houses</a>
         <div class="walk-title">
             <h1 id="designName">NIRMAN</h1>
             <span class="hint" id="designFacts"></span>
         </div>
         <div class="floor-tabs" id="walkFloors"></div>
-        <a class="button" id="designLink" href="lab.html">✏️ Change this house</a>
+        <a class="button" id="designLink" href="lab.html"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#pencil"/></svg> Change this house</a>
     </header>
 
     <div id="threeView">
         <div id="cameraControls">
             <button id="outsideViewBtn" class="active">Outside View</button>
-            <button id="insideViewBtn">🚶 Walk inside</button>
-            <button class="toggle" id="furnitureToggle">🛋 Furniture</button>
-            <button class="toggle" id="labelsToggle">🏷 Labels</button>
-            <button class="toggle" id="fullScreenToggle">⛶ Full screen</button>
+            <button id="insideViewBtn"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#footprints"/></svg> Walk inside</button>
+            <button class="toggle" id="furnitureToggle"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#sofa"/></svg> Furniture</button>
+            <button class="toggle" id="labelsToggle"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#tag"/></svg> Labels</button>
+            <button class="toggle" id="fullScreenToggle"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#maximize"/></svg> Full screen</button>
+        </div>
+
+        <div id="viewControls" role="toolbar" aria-label="Camera">
+            <button data-view="reset" title="Back to the starting view of the whole house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#rotate-ccw"/></svg> Reset view</button>
+            <button data-view="fit" title="Fit the whole house in view without turning the camera" aria-label="Fit the whole house in view without turning the camera"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#scan"/></svg> <span class="view-label">Fit house</span></button>
+            <button data-view="front" title="Look at the front of the house" aria-label="Look at the front of the house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#square"/></svg> <span class="view-label">Front</span></button>
+            <button data-view="top" title="Look straight down on the house" aria-label="Look straight down on the house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#layers-2"/></svg> <span class="view-label">Top</span></button>
+            <button data-view="side" title="Look at the side of the house" aria-label="Look at the side of the house"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#panel-left"/></svg> <span class="view-label">Side</span></button>
+            <span class="view-hint">Drag to turn · Right-drag to move · Scroll to zoom</span>
         </div>
 
         <div id="roomHud" hidden></div>
 
         <div id="touchPad" hidden>
-            <button data-move="forward">▲</button>
-            <button data-move="left">◀</button>
-            <button data-move="backward">▼</button>
-            <button data-move="right">▶</button>
+            <button data-move="forward" aria-label="Forward"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-up"/></svg></button>
+            <button data-move="left" aria-label="Left"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-left"/></svg></button>
+            <button data-move="backward" aria-label="Back"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-down"/></svg></button>
+            <button data-move="right" aria-label="Right"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-right"/></svg></button>
             <span>Drag to look around</span>
         </div>
     </div>

@@ -48,7 +48,7 @@ function showCreateForm(dreamer) {
     }
 
     const designSelect = document.getElementById("designSelect");
-    designSelect.add(new Option("✨ Let Nirman design it from the plot size and bedrooms above", "generate"));
+    designSelect.add(new Option("Let Nirman design it from the plot size and bedrooms above", "generate"));
 
     for (const design of DESIGNS) {
         designSelect.add(new Option(`${design.name}: ${design.plotWidth} × ${design.plotLength} ft, ${design.bedrooms} bedroom(s)`, design.id));
@@ -103,6 +103,7 @@ function showProjectChat(projectId) {
     useTemplate("chatTemplate", projectId);
 
     document.getElementById("openProjectButton").addEventListener("click", () => openFullProject(projectId));
+    document.getElementById("deleteProjectButton").addEventListener("click", () => deleteProject(projectId));
     document.getElementById("messageList").addEventListener("dblclick", () => openFullProject(projectId));
 
     setupChat(text => {
@@ -115,6 +116,27 @@ function showProjectChat(projectId) {
     });
 
     refreshProjectChat();
+}
+
+async function deleteProject(projectId) {
+    const project = findProject(projectId);
+    document.getElementById("projectMenu").open = false;
+
+    const confirmed = await confirmDialog({
+        title: `Delete "${project.name}"?`,
+        text: `This permanently deletes the project for you and ${project.dreamerName}: the house, its change history and the whole chat. This can't be undone.`,
+        confirmLabel: "Delete project",
+        danger: true
+    });
+    if (!confirmed) return;
+
+    try {
+        await cloud.deleteProject(projectId);
+        useTemplate("emptyTemplate");
+        showToast(`"${project.name}" was deleted.`);
+    } catch (error) {
+        showToast(`The project could not be deleted: ${error.message}`);
+    }
 }
 
 function refreshProjectChat() {
@@ -132,7 +154,7 @@ function showNirmanChat() {
     useTemplate("chatTemplate");
     document.getElementById("chatTitle").textContent = "Nirman";
     document.getElementById("chatSubtitle").textContent = "Your assistant";
-    document.getElementById("openProjectButton").remove();
+    document.querySelector(".chat-header-actions").remove();
 
     setupChat(text => {
         nirmanSays(text, "architect");

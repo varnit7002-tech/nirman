@@ -2,7 +2,7 @@ const usernameInput = document.getElementById("usernameInput");
 const usernameMessage = document.getElementById("usernameMessage");
 
 cloudReady.then(() => {
-    if (!cloud.user) location.href = "index.html";
+    if (!cloud.user) location.href = "login.html";
     else document.getElementById("usernameForm").hidden = !!cloud.user.username;
 });
 
@@ -27,7 +27,10 @@ async function saveUsername() {
 
 document.getElementById("usernameForm").addEventListener("submit", event => event.preventDefault());
 
+const suggestedRole = new URLSearchParams(location.search).get("role");
+
 for (const card of document.querySelectorAll(".role-card")) {
+    card.classList.toggle("suggested", card.dataset.role === suggestedRole);
     card.addEventListener("click", async () => {
         await cloudReady;
         if (!await saveUsername()) return;

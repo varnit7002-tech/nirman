@@ -3,7 +3,7 @@ const chatInput = document.getElementById("chatInput");
 const NIRMAN_HELP = "I can:\n" +
     "• make a room bigger or smaller: \"make bedroom 1 bigger\", \"make the kitchen 2 ft wider\"\n" +
     "• open or close a door: \"close the main door\"\n" +
-    "• add a room: \"add a study 10 by 12\", \"add a room next to the kitchen\"\n" +
+    "• add a room: \"add a study 10 by 12\", \"add a gym 12 by 10\", \"add a room next to the kitchen\"\n" +
     "• change rooms: \"split bedroom 1\", \"merge the passage with bedroom 2\", \"delete the passage\", \"rename bedroom 2 to study\"\n" +
     "• add doors and windows: \"add a window to the kitchen\"\n" +
     "• mark small areas: \"add a pooja ghar in the hall\"\n" +
@@ -26,12 +26,15 @@ function showTopBar() {
 
         document.body.classList.add("shared-mode");
         document.getElementById("projectName").textContent = `${project.name} · ${project.location}`;
-        modeBadge.textContent = `🤝 Shared project with ${partner}: everyone in this project sees every change`;
+        modeBadge.replaceChildren(icon("users"), ` Shared project with ${partner}: everyone in this project sees every change`);
         chatInput.placeholder = "Message (say \"Nirman\" to ask it)";
+        document.getElementById("deleteProjectButton").hidden = user.role !== "architect";
+        document.getElementById("resetBuildingButton").hidden = !openHouse.design;
     } else {
+        document.getElementById("deleteProjectButton").hidden = true;
         document.body.classList.add("solo-mode");
         document.getElementById("projectName").textContent = openHouse.design.name;
-        modeBadge.textContent = "🧪 Just exploring on your own: only you see these changes";
+        modeBadge.replaceChildren(icon("user"), " Just exploring on your own: only you see these changes");
         chatInput.placeholder = "Ask Nirman";
     }
 }
@@ -46,6 +49,7 @@ const WALLS = { any: ["right", "left", "top", "bottom"], width: ["right", "left"
 function nirmanSays(text) {
     sendChatMessage("nirman", "Nirman", text);
     speak(text);
+    return text;
 }
 
 function showChat(messages) {
@@ -59,14 +63,16 @@ async function answer(text) {
     const logo = document.getElementById("nirmanLogo");
     logo.classList.add("thinking");
 
+    let reply;
     try {
-        nirmanSays(runAIPlan(await cloud.askAI(projectPrompt(text))));
+        reply = nirmanSays(runAIPlan(await cloud.askAI(projectPrompt(text))));
     } catch (error) {
         console.warn("AI not available, using fixed sentences:", error.message);
-        nirmanSays(answerWithFixedSentences(text));
+        reply = nirmanSays(answerWithFixedSentences(text));
     }
 
     logo.classList.remove("thinking");
+    return reply;
 }
 
 function projectPrompt(text) {
@@ -159,7 +165,7 @@ function runAIPlan(plan) {
 
 function rulesText() {
     return getRuleGroups().map(([group, results]) =>
-        `${group}:\n${results.map(result => `${ruleIcon(result)} ${result.text}`).join("\n")}`).join("\n\n");
+        `${group}:\n${results.map(result => `${ruleWord(result)}: ${result.text}`).join("\n")}`).join("\n\n");
 }
 
 function historyText() {
@@ -214,7 +220,7 @@ function answerWithFixedSentences(text) {
     const namedArea = (house.areas || []).find(area => words.includes(area.name.toLowerCase()));
     if (/\b(delete|remove)\b/.test(words) && namedArea) return removeArea(namedArea, byNirman());
 
-    const newRoom = words.match(/\b(?:add|build|make|create) (?:a |an |one )?(?:new |more |another |extra )?((?:guest |store |pooja |puja |study )?room|bedroom|study|store|bathroom|toilet|kitchen|office)\b(?:.*?(\d+(?:\.\d+)?)\s*(?:x|×|by)\s*(\d+(?:\.\d+)?))?/);
+    const newRoom = words.match(/\b(?:add|build|make|create) (?:a |an |one )?(?:new |more |another |extra )?((?:guest |store |pooja |puja |study |gaming |game |dining |utility )?room|bedroom|study|store|bathroom|toilet|kitchen|office|gym|balcony)\b(?:.*?(\d+(?:\.\d+)?)\s*(?:x|×|by)\s*(\d+(?:\.\d+)?))?/);
     if (newRoom && !/\b(in|inside) (the )?\w/.test(words) && !/(bigger|larger|wider|longer|smaller|narrower|shorter)/.test(words)) {
         const size = newRoom[2] ? [Number(newRoom[2]), Number(newRoom[3])] : undefined;
         const name = newRoom[1] === "room" ? "New room" : newRoom[1];
@@ -292,7 +298,7 @@ function findRoomInText(words) {
 }
 
 function resizeRoom(room, amount, walls) {
-    if (room.locked) return `🔒 ${room.name} is locked by the architect, so I can't change it.`;
+    if (room.locked) return `${room.name} is locked by the architect, so I can't change it.`;
 
     let best = null;
 
@@ -323,7 +329,7 @@ function resizeRoom(room, amount, walls) {
     saveHouse();
 
     const partly = Math.abs(best.movement) < Math.abs(amount) - EPSILON ? " That is as far as the rules allow." : "";
-    const warnings = getRulesResults().filter(result => !result.ok).map(result => `\n⚠️ ${result.text}`).join("");
+    const warnings = getRulesResults().filter(result => !result.ok).map(result => `\nNote: ${result.text}`).join("");
 
     return `Done! ${changes.join("; ")}.${partly} The 2D plan and the 3D house are updated.${warnings}`;
 }
@@ -348,11 +354,6 @@ function showNoPlan() {
     document.getElementById("noPlanPanel").hidden = false;
 
     const noPlanText = document.getElementById("noPlanText");
-
-    if (user.role !== "architect") {
-        noPlanText.textContent = `${project.architectName} has not added a plan yet. You can already chat here.`;
-        return;
-    }
 
     noPlanText.textContent = "Pick a starting plan for this project:";
 
@@ -383,10 +384,11 @@ function startChat() {
         if (!openHouse.design) showNoPlan();
 
         cloud.watchDoc(`projects/${project.id}`, data => {
-            if (!openHouse.design && data.designId) return location.reload();
+            if (!data) return leaveDeletedProject();
+            if (Boolean(openHouse.design) !== Boolean(data.designId)) return location.reload();
             showChat(data.messages);
             markProjectSeen({ id: project.id, ...data });
-        });
+        }, leaveDeletedProject);
     } else {
         cloud.watchDoc(openHouse.path, data => showChat(data?.chat));
 
@@ -397,6 +399,62 @@ function startChat() {
         });
     }
 }
+
+function leaveDeletedProject() {
+    showToast(`${project.architectName} deleted this project.`);
+    setTimeout(() => location.href = homePageFor(user), 2500);
+}
+
+async function resetBuilding() {
+    document.getElementById("projectMenu").open = false;
+    const confirmed = await confirmDialog(project ? {
+        title: "Reset the building?",
+        text: "This removes the whole house from this project: every floor, room, door, window and piece of furniture, and its change history. " +
+            "The project, its members and the chat stay, and you can pick a new starting plan. This can't be undone.",
+        confirmLabel: "Reset building",
+        danger: true
+    } : {
+        title: "Start this house again?",
+        text: `This throws away all your changes and puts the house back to the ready-made "${openHouse.design.name}". This can't be undone.`,
+        confirmLabel: "Start again",
+        danger: true
+    });
+    if (!confirmed) return;
+
+    clearTimeout(saveTimer);
+    try {
+        if (project) {
+            await cloud.resetProjectPlan(project.id, newMessage("nirman", "Nirman", `${user.name} reset the building. Pick a new starting plan to design the house again.`));
+        } else {
+            await cloud.replaceFields(openHouse.path, { house: null, history: [] });
+        }
+        location.reload();
+    } catch (error) {
+        showToast(`The building could not be reset: ${error.message}`);
+    }
+}
+
+async function deleteProject() {
+    document.getElementById("projectMenu").open = false;
+    const confirmed = await confirmDialog({
+        title: `Delete "${project.name}"?`,
+        text: `This permanently deletes the project for you and ${project.dreamerName}: the house, its change history and the whole chat. This can't be undone.`,
+        confirmLabel: "Delete project",
+        danger: true
+    });
+    if (!confirmed) return;
+
+    clearTimeout(saveTimer);
+    try {
+        await cloud.deleteProject(project.id);
+        location.href = homePageFor(user);
+    } catch (error) {
+        showToast(`The project could not be deleted: ${error.message}`);
+    }
+}
+
+document.getElementById("resetBuildingButton").addEventListener("click", resetBuilding);
+document.getElementById("deleteProjectButton").addEventListener("click", deleteProject);
 
 document.getElementById("chatForm").addEventListener("submit", event => {
     event.preventDefault();
@@ -421,10 +479,113 @@ for (const tab of document.querySelectorAll("#panelTabs button")) {
     });
 }
 
-document.getElementById("nirmanLogo").addEventListener("click", () => {
-    if (project && !chatInput.value.toLowerCase().startsWith("nirman")) {
-        chatInput.value = "Nirman, " + chatInput.value;
+const voiceDialog = document.getElementById("voiceDialog");
+const voiceMainButton = document.getElementById("voiceMainButton");
+let voiceRecognition = null;
+let stopVoiceLevels = null;
+
+function showVoiceState(state, { status, heard = "", reply = "", button = "" }) {
+    voiceDialog.dataset.state = state;
+    document.getElementById("voiceStatus").textContent = status;
+    document.getElementById("voiceHeard").textContent = heard && `“${heard}”`;
+    document.getElementById("voiceReply").textContent = reply;
+    voiceMainButton.textContent = button;
+    voiceMainButton.hidden = !button;
+}
+
+function stopVoiceListening() {
+    if (voiceRecognition) {
+        voiceRecognition.onend = null;
+        voiceRecognition.onresult = null;
+        voiceRecognition.onerror = null;
+        voiceRecognition.abort();
+        voiceRecognition = null;
+    }
+    stopVoiceLevels?.();
+    stopVoiceLevels = null;
+}
+
+async function askNirmanByVoice(text) {
+    stopVoiceListening();
+    showVoiceState("thinking", { status: "Nirman is thinking…", heard: text });
+
+    const question = project && !/\bnirman\b/i.test(text) ? `Nirman, ${text}` : text;
+    sendChatMessage(user.role, user.name, question);
+    const reply = await answer(question);
+
+    if (voiceDialog.open) showVoiceState("reply", { status: "Nirman says", heard: text, reply, button: "Ask again" });
+}
+
+function startVoiceListening() {
+    stopVoiceListening();
+
+    if (!SpeechRecognition) {
+        showVoiceState("error", {
+            status: "Voice isn't available in this browser",
+            reply: "Talking to Nirman works in Chrome, Edge and Safari. You can still type to Nirman in the chat."
+        });
+        return;
     }
 
+    const recognition = new SpeechRecognition();
+    let spoken = "";
+    recognition.lang = "en-IN";
+    recognition.interimResults = true;
+
+    recognition.onresult = event => {
+        spoken = [...event.results].map(result => result[0].transcript).join("");
+        showVoiceState("listening", { status: "Listening…", heard: spoken, button: "Done" });
+    };
+    recognition.onerror = event => {
+        stopVoiceListening();
+        showVoiceState("error", {
+            status: event.error === "no-speech" ? "I didn't hear anything" : "Voice isn't working",
+            reply: VOICE_ERRORS[event.error] || `Voice stopped because of an error (${event.error}). You can type to Nirman in the chat.`,
+            button: "Try again"
+        });
+    };
+    recognition.onend = () => {
+        voiceRecognition = null;
+        if (spoken.trim()) askNirmanByVoice(spoken.trim());
+        else showNothingHeard();
+    };
+
+    voiceRecognition = recognition;
+    recognition.start();
+    showVoiceState("listening", { status: "Listening…", reply: "Ask anything, like “make the kitchen bigger”.", button: "Done" });
+    showMicLevels(document.querySelectorAll("#voiceBars span")).then(stop => {
+        if (voiceRecognition === recognition) stopVoiceLevels = stop;
+        else stop?.();
+    });
+}
+
+function showNothingHeard() {
+    stopVoiceListening();
+    showVoiceState("error", { status: "I didn't hear anything", reply: VOICE_ERRORS["no-speech"], button: "Try again" });
+}
+
+function closeVoice() {
+    stopVoiceListening();
+    window.speechSynthesis?.cancel();
+    voiceDialog.close();
+}
+
+document.getElementById("nirmanLogo").addEventListener("click", () => {
+    voiceDialog.showModal();
+    startVoiceListening();
+});
+
+voiceMainButton.addEventListener("click", () => {
+    if (voiceDialog.dataset.state === "listening") voiceRecognition?.stop();
+    else startVoiceListening();
+});
+
+document.getElementById("voiceTypeButton").addEventListener("click", () => {
+    closeVoice();
+    document.querySelector("#panelTabs [data-show=chat]")?.click();
+    if (project && !/^nirman/i.test(chatInput.value)) chatInput.value = `Nirman, ${chatInput.value}`;
     chatInput.focus();
 });
+
+document.getElementById("voiceClose").addEventListener("click", closeVoice);
+voiceDialog.addEventListener("cancel", stopVoiceListening);

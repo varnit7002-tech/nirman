@@ -9,6 +9,13 @@ function add(parent, tag, text, className) {
     return element;
 }
 
+function ruleIcon(name) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "icon");
+    svg.innerHTML = `<use href="images/icons.svg#${name}"/>`;
+    return svg;
+}
+
 function page() {
     return add(report, "section", undefined, "page");
 }
@@ -62,7 +69,7 @@ function rulesPage() {
 
     for (const { group, results } of data.rules) {
         add(sheet, "h3", group);
-        for (const result of results) add(sheet, "p", `${result.icon} ${result.text}`, result.ok ? "rule" : "rule problem");
+        for (const result of results) add(sheet, "p", ` ${result.text}`, result.ok ? "rule" : "rule problem").prepend(ruleIcon(result.icon));
     }
 
     add(sheet, "p", "Sizes and light follow India's National Building Code 2016 (approximate). This is a planning picture, not a construction drawing: check it with your architect and engineer.", "muted");
