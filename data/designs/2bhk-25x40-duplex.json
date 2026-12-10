@@ -65,7 +65,7 @@
             "width": 7.5,
             "name": "Bathroom",
             "wet": true,
-            "locked": true,
+            "locked": false,
             "length": 5,
             "x": 16,
             "id": "bath1"
@@ -267,7 +267,7 @@
             "width": 7.5,
             "name": "Bathroom 2",
             "wet": true,
-            "locked": true,
+            "locked": false,
             "length": 5,
             "x": 16,
             "id": "bath1_f1"

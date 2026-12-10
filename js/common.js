@@ -11,6 +11,13 @@ function prepareHouse(house) {
     delete house.fixtures;
     house.levels.forEach(level => delete level.fixtures);
 
+    // Bathrooms used to be locked by default, which stopped anyone from
+    // editing them. Nirman has no way to lock a room by hand, so every
+    // bathroom lock is that old default.
+    house.levels.forEach(level => (level.rooms || []).forEach(room => {
+        if (room.type === "bathroom") room.locked = false;
+    }));
+
     for (const field of LEVEL_FIELDS) {
         delete house[field];
         Object.defineProperty(house, field, {

@@ -85,7 +85,7 @@
           },
           {
             "wet": true,
-            "locked": true,
+            "locked": false,
             "id": "bath1",
             "name": "Bathroom",
             "type": "bathroom",
@@ -335,7 +335,7 @@
           },
           {
             "wet": true,
-            "locked": true,
+            "locked": false,
             "id": "bath1_f1",
             "name": "Bathroom 2",
             "type": "bathroom",

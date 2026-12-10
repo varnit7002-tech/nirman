@@ -146,7 +146,7 @@
           {
             "length": 5,
             "name": "Bathroom",
-            "locked": true,
+            "locked": false,
             "width": 9,
             "id": "bath1",
             "type": "bathroom",
@@ -277,7 +277,7 @@
           {
             "length": 5,
             "name": "Bathroom 2",
-            "locked": true,
+            "locked": false,
             "width": 9,
             "id": "bath1_f1",
             "type": "bathroom",

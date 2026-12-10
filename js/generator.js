@@ -111,7 +111,7 @@ function generateHouse(width, length, bedrooms, hallLength) {
 
     rooms.push(
         { id: "kitchen", name: "Kitchen", type: "kitchen", x: rightX, y: kitchenY, width: rightWidth, length: kitchenLength, wet: true },
-        { id: "bath1", name: "Bathroom", type: "bathroom", x: rightX, y: kitchenEndY + 2, width: rightWidth, length: y1 - kitchenEndY - 2, wet: true, locked: true }
+        { id: "bath1", name: "Bathroom", type: "bathroom", x: rightX, y: kitchenEndY + 2, width: rightWidth, length: y1 - kitchenEndY - 2, wet: true }
     );
 
     if (rooms.some(room => Math.min(room.width, room.length) < (MIN_SIZE[room.type] || 3))) return null;

@@ -136,7 +136,7 @@
           },
           {
             "wet": true,
-            "locked": true,
+            "locked": false,
             "type": "bathroom",
             "x": 16.5,
             "y": 38.5,
@@ -313,7 +313,7 @@
           },
           {
             "wet": true,
-            "locked": true,
+            "locked": false,
             "type": "bathroom",
             "x": 16.5,
             "y": 38.5,
